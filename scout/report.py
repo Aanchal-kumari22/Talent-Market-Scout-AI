@@ -1,10 +1,15 @@
 """Generate readable Markdown from the same validated JSON, not a second LLM call."""
 from scout.models import MarketBrief
+from scout.presentation import overview
 
 def markdown(brief: MarketBrief):
     b=brief.model_dump(); r=b['recommendations']; c=b['compensation']; d=b['demand']; notes=b['run_notes']
     def money(x): return f"{c['currency']} {x:,.2f}" if x is not None else 'Unavailable'
-    lines=['# Talent Market Brief','',b['summary'],'','## Market insights','']
+    view=overview(b)
+    lines=['# Talent Market Brief','',b['summary'],'','## At a glance',
+           f"- Jobs found: {view['count']}", f"- Companies hiring: {view['companies']}",
+           f"- Suggested annual salary: {view['salary']}", f"- Hiring difficulty: {view['outlook']}",
+           f"- {view['reliability']}. {view['warning']}", '', '## Key findings', *['- '+f for f in view['facts']], '', '## Detailed market insights','']
     for i in b['insights']:
         lines.append(f"- **{i['confidence']} confidence** ({i['posting_count']} postings): {i['finding']}")
     lines += ['', '## Demand',f"- Observed relevant postings: {d['observed_postings']}",f"- Named employers: {d['named_employers']}",f"- Recent (last 7 days): {d['last_7_days']} of {d['dated_postings']} dated postings", '', '### Top employers']

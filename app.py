@@ -13,9 +13,9 @@ ss=st.session_state
 if 'history' not in ss: ss.history=[]
 if 'events' not in ss: ss.events=[]
 
-STAGES={'intake':'Hiring request interpreted','clarify':'Clarification received','plan':'Search strategy prepared',
-        'approve_plan':'Plan review completed','fetch':'Job API queries completed','screen':'Relevance and skills screened',
-        'broaden':'Search window broadened','analyse':'Market metrics calculated','write_brief':'Validated brief generated','stop':'Clarification limit reached'}
+STAGES={'intake':'Understood your request','clarify':'Received your answers','plan':'Prepared the search',
+        'approve_plan':'Search plan confirmed','fetch':'Found job ads','screen':'Checked matching jobs and skills',
+        'broaden':'Looking further back for more jobs','analyse':'Calculated hiring insights','write_brief':'Created your report','stop':'Clarification limit reached'}
 
 
 def new_run():
@@ -29,7 +29,7 @@ def execute(*,request=None,answer=None,review_plan=False,target=None):
     try:
         if request is not None:
             ss.scout_graph=build_graph(); ss.scout_config=new_config(); ss.events=[]
-        with st.status('Agent execution',expanded=True) as status:
+        with st.status('Researching the job market',expanded=True) as status:
             def on_node(node,value):
                 message=STAGES.get(node,node)
                 if node=='fetch': message+=f" · {len(value.get('seen',[]))} unique candidates so far"
@@ -39,9 +39,9 @@ def execute(*,request=None,answer=None,review_plan=False,target=None):
             result=stream_run(ss.scout_graph,ss.scout_config,on_node,request=request,answer=answer,review_plan=review_plan,target=target)
             ss.result=result
             wait=pending(result)
-            if wait: status.update(label='Paused for human input',state='complete',expanded=False)
+            if wait: status.update(label='Waiting for your answer',state='complete',expanded=False)
             elif result.get('brief'):
-                status.update(label='Market brief ready',state='complete',expanded=False)
+                status.update(label='Your hiring report is ready',state='complete',expanded=False)
                 thread=ss.scout_config['configurable']['thread_id']
                 if ss.get('saved_thread')!=thread:
                     # Store completed result only; cap session history to avoid unbounded growth.
@@ -86,18 +86,18 @@ elif workspace=='Compare markets': compare(ss.history)
 else:
     result=ss.get('result')
     if result is None:
-        st.subheader('Start a market study')
-        st.caption('Describe the job you want to hire for. Include role and location; optional seniority and work mode are supported.')
+        st.subheader('Who are you hiring?')
+        st.caption('Enter a job title and location. Add experience or remote/on-site preferences if you have them.')
         a,b,c=st.columns(3)
         for col,example in zip((a,b,c),('Data Analyst, Bangalore','Engineer, Texas','Java Developer, Hyderabad')):
             col.button(example,on_click=lambda text=example:ss.update(input_text=text),use_container_width=True)
         with st.container(border=True):
             with st.form('request_form'):
                 request=st.text_area('Hiring request',key='input_text',placeholder='e.g. Data Analyst, Bangalore',max_chars=2000,height=115)
-                a,b=st.columns(2)
-                target=a.slider('Target relevant advertisements',10,300,target_postings(),step=1,help='Higher targets can consume more LLM tokens. The agent may return fewer.')
-                review=b.checkbox('Review search plan before fetching',value=True,help='Adds a second human-in-the-loop pause. Uncheck to run directly when the request is clear.')
-                submit=st.form_submit_button('Start market research',type='primary',use_container_width=True)
+                with st.expander('Optional search settings'):
+                    target=st.slider('How many matching jobs should we aim for?',10,300,target_postings(),step=1,help='This is a target, not a guaranteed number of jobs.')
+                    review=st.checkbox('Let me review the search before starting',value=False,help='You can approve or edit the search plan before any job search.')
+                submit=st.form_submit_button('Find jobs and create my report',type='primary',use_container_width=True)
             if missing: st.info('Set the three API credentials in .env before starting.')
             if submit:
                 if missing: st.error('Configure the missing keys first.')
@@ -105,31 +105,31 @@ else:
                 elif execute(request=request.strip(),review_plan=review,target=target): st.rerun()
         st.markdown('#### What you will receive')
         a,b,c=st.columns(3)
-        for col,title,desc in zip((a,b,c),('Market demand','Compensation','Hiring strategy'),('Relevant ads, employers and recency','Disclosed pay, median and middle 50%','Evidence-backed skills, title and outlook')):
+        for col,title,desc in zip((a,b,c),('Jobs and companies','Salary information','Hiring advice'),('See who is hiring and how recently','Understand advertised pay','Find skills to highlight in your job ad')):
             with col.container(border=True): st.markdown('**'+title+'**'); st.caption(desc)
     else:
         st.caption('Original hiring request'); st.text(result.get('request_text',''))
-        with st.expander('Agent execution timeline',expanded=bool(pending(result))):
+        with st.expander('See research progress',expanded=False):
             for event in ss.events: st.text('✓ '+event)
         wait=pending(result)
         if wait and wait['type']=='clarification':
-            st.subheader('Clarification checkpoint'); st.info('The agent has paused before fetching jobs. Your answer resumes the same graph thread.')
+            st.subheader('A few quick questions'); st.info('Answer these questions so we can find the right jobs for you.')
             with st.form('clarification_form'):
                 answers=[st.text_input(q,key=f"clarify_{len(result.get('exchanges',[]))}_{i}") for i,q in enumerate(wait['questions'])]
-                submit=st.form_submit_button('Resume agent',type='primary',use_container_width=True)
+                submit=st.form_submit_button('Continue research',type='primary',use_container_width=True)
             if submit:
                 if not any(a.strip() for a in answers): st.warning('Please enter your answers.')
                 else:
                     answer='\n'.join(f'{q}: {a.strip()}' for q,a in zip(wait['questions'],answers) if a.strip())
                     if execute(answer=answer): st.rerun()
         elif wait and wait['type']=='plan_approval':
-            p=wait['plan']; req=wait['request']; st.subheader('Search plan checkpoint')
-            st.info('No job API calls have been made yet. Review or edit the equivalent title variants, date window and target. The original role and location remain fixed.')
+            p=wait['plan']; req=wait['request']; st.subheader('Review your search')
+            st.info('Check the job titles and search period below. You can edit them before we look for jobs.')
             st.text(f"{req['role']} · {req['location']} ({req['country'].upper()})")
             with st.form('plan_form'):
-                titles=st.text_area('Equivalent search titles (one per line; maximum 5 including original)',value='\n'.join(p['titles']),height=130)
-                a,b=st.columns(2); days=a.slider('Lookback window (days)',7,90,p['days']); target=b.slider('Target relevant ads',10,300,p['target'])
-                approve=st.form_submit_button('Approve plan and fetch jobs',type='primary',use_container_width=True)
+                titles=st.text_area('Similar job titles (one per line, up to 5)',value='\n'.join(p['titles']),height=130)
+                a,b=st.columns(2); days=a.slider('Search past days',7,90,p['days']); target=b.slider('Target jobs',10,300,p['target'])
+                approve=st.form_submit_button('Approve and find jobs',type='primary',use_container_width=True)
             if approve:
                 variants=list(dict.fromkeys([req['role'],*[t.strip() for t in titles.splitlines() if t.strip()]]))
                 if len(variants)>5 or any(len(t)>120 for t in variants): st.warning('Use up to five short, equivalent titles including the original role.')

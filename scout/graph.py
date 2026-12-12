@@ -153,7 +153,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
                     'matches role, location, specified seniority and work mode; if an explicitly required filter cannot '
                     'be confirmed, mark not relevant. Reject mismatched roles. Extract only explicit job skills '
                     'with exact short evidence quotes from title or description. Include every relevant skill once. '
-                    'Merge common spelling variants but never invent skills. Do not estimate salary.',
+                    'Prefer concrete tools, technologies, methods, and job-specific abilities (e.g. SQL, Python, Excel, data visualisation). Do not treat generic outcomes such as actionable insights, responsibilities or vague business phrases as skills. Merge common spelling variants but never invent skills. Do not estimate salary.',
                     {'request':req,'postings':compact})
                 by_id={x.job_id:x for x in res.jobs}
                 missing=0
@@ -210,10 +210,10 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         elif n>=30 and d['named_employers']<5 and d['dated_postings']>=.7*n and d['last_7_days']<=.15*n:
             outlook='Favourable'; reason='Low observed employer diversity and recent advertising suggest lower visible competition; actual talent supply is unknown.'
         else:
-            outlook='Competitive'; reason='Use competitive positioning as a conservative default; available advertising evidence does not establish candidate supply or hiring difficulty.'
+            outlook='Competitive'; reason='Competitive is a cautious default, not proof of hiring difficulty. We have job ads but no information on available candidates.'
             if not n: reason='No relevant evidence; Competitive is a required placeholder, not a market conclusion.'
         if not n: summary=f"No relevant {req['role']} advertisements were confirmed in {req['location']}. The available evidence is insufficient to establish market conditions."
-        else: summary=f"The collected sample contains {n} relevant {req['role']} advertisements in {req['location']} from a search window of up to {state['plan']['days']} days. {'Pay and skill estimates should be interpreted within this sample.' if c['usable_count'] else 'No usable employer-disclosed salary data was available.'}"
+        else: summary=f"We found {n} matching job ads for {req['role']} in {req['location']}, searching back up to {state['plan']['days']} days. {'The results describe only the jobs we found.' if c['usable_count'] else 'None of these jobs provided usable employer-disclosed salary information.'}"
         rec=Recommendations(job_title=title,salary_band=[c['p25'],c['p75']] if c['usable_count']>=5 else None,currency=c['currency'],top_skills=priority)
         brief=MarketBrief(summary=summary,insights=m['insights'],recommendations=rec,hiring_outlook=outlook,outlook_reason=reason,
             run_notes={'request':state['request_text'],'parsed_request':req,'questions_and_answers':state.get('exchanges',[]),

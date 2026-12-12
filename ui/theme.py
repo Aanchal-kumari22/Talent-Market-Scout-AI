@@ -21,6 +21,6 @@ def apply_theme():
 
 
 def hero():
-    st.markdown('''<div class="scout-hero"><div class="scout-kicker">TALENT INTELLIGENCE / RESEARCH WORKSPACE</div>
-    <div class="scout-title">Scout the market. Hire with evidence.</div>
-    <div class="scout-sub">Turn a hiring request into a traceable market brief — from role clarification and real job advertisements to compensation and skill intelligence.</div></div>''', unsafe_allow_html=True)
+    st.markdown('''<div class="scout-hero"><div class="scout-kicker">TALENT SCOUT / HIRING ASSISTANT</div>
+    <div class="scout-title">Hire smarter with real job data.</div>
+    <div class="scout-sub">Enter a role and location. Discover who is hiring, what they pay and which skills to look for.</div></div>''', unsafe_allow_html=True)
