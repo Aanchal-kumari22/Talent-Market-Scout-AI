@@ -1,4 +1,4 @@
-# Talent Market Scout AI — Recruiter Edition
+# Talent Market Scout AI — Simple Recruiter Edition
 
 An assessment prototype that converts a hiring request into an evidence-backed market brief. It uses LangGraph for explicit routing, Groq through LangChain for extraction and tool selection, and the Adzuna search API for job advertisements. It is not a production market intelligence product.
 
@@ -7,7 +7,7 @@ An assessment prototype that converts a hiring request into an evidence-backed m
 Install Python 3.11 from https://www.python.org/downloads/ (select **Add python.exe to PATH** during installation), VS Code, and Git. Extract this project and open the `TalentMarketScoutAI` folder in VS Code. Open Terminal > New Terminal. The commands below work in PowerShell and do not need execution policy changes because they invoke the virtual environment interpreter directly.
 
 ```powershell
-py -3.11 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -27,14 +27,16 @@ Obtain keys at https://console.groq.com/keys and https://developer.adzuna.com/. 
 
 ## 2. Run and test
 
+The simplified Overview presents job counts, plain-language findings and hiring advice. Salary recommendations require five usable salaries. Small samples are marked as insufficient to determine hiring difficulty in the overview; the formal three-category outlook, per-insight confidence and evidence IDs remain in Advanced details and the exported brief. Search plan approval remains available but is off by default.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open the Local URL printed in the terminal (usually http://localhost:8501). Choose a suggested request or type your own. For the mandatory clear run, enter `Data Analyst, Bangalore` and **uncheck Review search plan before fetching** to demonstrate the direct path. For the ambiguous run, click **New research**, enter `Engineer, Texas`, answer the actual questions (e.g. Software Engineer, Austin, Texas), and click **Resume agent**. Leave plan review checked to demonstrate the optional second interrupt: edit equivalent titles, date window or target and approve (or cancel before fetching). The execution timeline records completed nodes, not simulated progress. After two runs, use **Compare markets**. Use the download buttons for JSON, Markdown or a ZIP containing both and `questions.json`. Stop the server with Ctrl+C.
+Open the Local URL printed in the terminal (usually http://localhost:8501). Choose a suggested request or type your own. For the mandatory clear run, enter `Data Analyst, Bangalore` and leave **Let me review the search before starting** unchecked under Optional search settings to demonstrate the direct path. For the ambiguous run, click **New research**, enter `Engineer, Texas`, answer the actual questions (e.g. Software Engineer, Austin, Texas), and click **Continue research**. Enable plan review under Optional search settings to demonstrate the optional second interrupt: edit equivalent titles, date window or target and approve (or cancel before fetching). The execution timeline records completed nodes, not simulated progress. After two runs, use **Compare markets**. Use the download buttons for JSON, Markdown or a ZIP containing both and `questions.json`. Stop the server with Ctrl+C.
 
-The sidebar's Research history retains the last five completed runs in this browser session; switching to a stored report makes no API calls. The Evidence explorer filters by employer/title/location, skill and usable pay, and opens source snippets and HTTPS listing links. Compensation, skills and recency charts use the same validated report, with no fabricated data. Do not publish private source snippets. History and checkpoints are not persistent.
+The sidebar's Research history retains the last five completed runs in this browser session; switching to a stored report makes no API calls. The Jobs found tab filters by employer/title/location, skill and usable pay, and opens source snippets and HTTPS listing links. Salary and skills charts use the same validated report, with no fabricated data. Do not publish private source snippets. History and checkpoints are not persistent.
 
 To see the CLI and graph pause directly:
 
