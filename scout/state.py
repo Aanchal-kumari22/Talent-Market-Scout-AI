@@ -7,6 +7,9 @@ class ScoutState(TypedDict, total=False):
     questions: list[str]           # current questions for routing
     exchanges: list[dict]          # question/answer history
     plan: dict                     # validated SearchPlan
+    review_plan: bool              # optional second human approval
+    target_override: int           # per-run sample target
+    plan_review: dict              # original/approved plan and decision
     retries: int                   # number of broaden cycles, max 2
     seen: list[dict]                # all deduplicated candidate postings
     relevant: list[dict]            # LLM-verified postings + skills

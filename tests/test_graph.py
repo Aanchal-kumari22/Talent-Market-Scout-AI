@@ -86,3 +86,27 @@ def test_api_failure(monkeypatch):
     result=start(build_graph(FakeModel(),search_jobs),'Data Analyst, Bangalore',new_config())
     assert result['brief']['demand']['observed_postings']==0 and result['retries']==0
     assert result['brief']['compensation']['median'] is None
+
+
+def test_plan_review_edits_and_cancel():
+    model=FakeModel(); graph=build_graph(model,fixture_tool(15)); config=new_config()
+    r=start(graph,'Data Analyst, Bangalore',config,review_plan=True,target=10)
+    assert pending(r)['type']=='plan_approval' and model.tool_calls==0
+    r=resume(graph,{'action':'approve','plan':{'titles':['BI Analyst'],'days':21,'target':10}},config)
+    assert r['brief']['run_notes']['plan_review']['approved']['days']==21
+    assert r['plan']['titles'][0]=='Data Analyst' and model.tool_calls>0
+    config=new_config(); r=start(graph,'Data Analyst, Bangalore',config,review_plan=True)
+    r=resume(graph,{'action':'cancel'},config)
+    assert r['status']=='cancelled' and not r.get('brief')
+
+
+def test_streamed_resume():
+    from scout.runner import stream_run
+    graph=build_graph(FakeModel(),fixture_tool(15)); cfg=new_config(); events=[]
+    callback=lambda name,value: events.append(name)
+    r=stream_run(graph,cfg,callback,request='Engineer, Texas',review_plan=True,target=10)
+    assert pending(r)['type']=='clarification'
+    r=stream_run(graph,cfg,callback,answer='Software Engineer, Austin')
+    assert pending(r)['type']=='plan_approval' and 'fetch' not in events
+    r=stream_run(graph,cfg,callback,answer={'action':'approve'})
+    assert r['brief'] and 'write_brief' in events

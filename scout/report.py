@@ -14,6 +14,9 @@ def markdown(brief: MarketBrief):
     lines += ['', '## Recommendations',f"- Suggested job title: {r['job_title']}",f"- Salary band: {money(r['salary_band'][0])} to {money(r['salary_band'][1])}" if r['salary_band'] else '- Salary band: insufficient evidence.', '- Lead with: '+(', '.join(r['top_skills']) or 'No verified skills; review job descriptions manually.'), '', '## Hiring outlook', f"**{b['hiring_outlook']}** — {b['outlook_reason']}", '', '## Run notes', f"- Request: {notes['request']}",f"- Candidates retrieved: {notes['candidates']}; relevant analysed: {d['observed_postings']}; target: {notes['target']}; broaden retries: {notes['retries']}",f"- Run time (UTC): {notes['as_of']}"]
     for exchange in notes['questions_and_answers']:
         lines += ['- Questions: '+' / '.join(exchange['questions']), '- Answer: '+str(exchange['answer'])]
+    if notes.get('plan_review'):
+        reviewed=notes['plan_review']['approved']
+        lines.append(f"- Approved search: {', '.join(reviewed['titles'])}; {reviewed['days']} days; target {reviewed['target']}.")
     if not notes['questions_and_answers']: lines.append('- No clarification required.')
     lines += [f'- {n}' for n in notes['assumptions_and_limitations']]
     lines += ['', '### Search audit']

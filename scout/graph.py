@@ -61,7 +61,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         return {'status':'needs_input','notes':[*state.get('notes',[]),'Still ambiguous after three clarification rounds. Start a new request with a specific role and location.']}
 
     def plan(state):
-        req=state['request']; target=target_postings(); notes=state.get('notes',[])
+        req=state['request']; target=max(10,min(300,state.get('target_override') or target_postings())); notes=state.get('notes',[])
         try:
             p=structured(model,SearchPlan,'Plan equivalent job-title variants for this exact role. '
                          'Never broaden seniority, location or occupation. Put exact requested role first. '
@@ -71,6 +71,29 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
             titles=[req['role']]; notes=[*notes,'Search planning model failed; used exact requested title.']
         return {'plan':SearchPlan(titles=titles,days=30,target=target).model_dump(), 'retries':0,
                 'seen':[],'relevant':[],'assessed_ids':[],'queries':[],'notes':notes}
+
+    def route_plan(state):
+        return 'approve_plan' if state.get('review_plan') else 'fetch'
+
+    def approve_plan(state):
+        # No external calls before interrupt; resumption re-enters this node.
+        original=state['plan']
+        answer=interrupt({'type':'plan_approval','plan':original,'request':state['request']})
+        if not isinstance(answer,dict) or answer.get('action') not in ('approve','cancel'):
+            return {'status':'failed','notes':[*state.get('notes',[]),'Invalid plan approval response; start a new run.']}
+        if answer['action']=='cancel':
+            return {'status':'cancelled','plan_review':{'action':'cancel','original':original}}
+        try:
+            edited=SearchPlan.model_validate(answer.get('plan',original))
+            titles=list(dict.fromkeys([state['request']['role'],*[t.strip() for t in edited.titles if t.strip()]]))[:5]
+            approved=SearchPlan(titles=titles,days=edited.days,target=edited.target).model_dump()
+        except (ValueError,TypeError):
+            return {'status':'failed','notes':[*state.get('notes',[]),'Invalid edited search plan; start a new run.']}
+        return {'plan':approved,'plan_review':{'action':'approve','original':original,'approved':approved},
+                'notes':[*state.get('notes',[]),'User approved the search plan; edits are recorded in the audit.']}
+
+    def route_approval(state):
+        return 'fetch' if state.get('status')=='running' else 'end'
 
     def fetch(state):
         req,p=state['request'],state['plan']; old_queries=state.get('queries',[]); queries=list(old_queries)
@@ -151,7 +174,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         return 'broaden'
 
     def broaden(state):
-        retries=state['retries']+1; p=dict(state['plan']); p['days']=min(90,30*(retries+1))
+        retries=state['retries']+1; p=dict(state['plan']); p['days']=min(90,p['days']+30)
         return {'retries':retries,'plan':p,'notes':[*state.get('notes',[]),f'Broaden retry {retries}: date window extended to {p["days"]} days; location and role preserved.']}
 
     def analyse(state):
@@ -195,16 +218,19 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         brief=MarketBrief(summary=summary,insights=m['insights'],recommendations=rec,hiring_outlook=outlook,outlook_reason=reason,
             run_notes={'request':state['request_text'],'parsed_request':req,'questions_and_answers':state.get('exchanges',[]),
                        'candidates':len(state.get('seen',[])),'postings_analysed':n,'target':state['plan']['target'],'retries':state['retries'],
-                       'searches':state['queries'],'assumptions_and_limitations':list(dict.fromkeys(notes)), 'as_of':m['as_of']},
+                       'searches':state['queries'],'plan_review':state.get('plan_review',{}),'final_plan':state['plan'],'assumptions_and_limitations':list(dict.fromkeys(notes)), 'as_of':m['as_of']},
             demand=d,compensation=c,skills=m['skills'])
         return {'brief':brief.model_dump(),'markdown':markdown(brief),'status':'complete'}
 
     g=StateGraph(ScoutState)
-    for name,fn in [('intake',intake),('clarify',clarify),('stop',stop),('plan',plan),('fetch',fetch),('screen',screen),('broaden',broaden),('analyse',analyse),('write_brief',write_brief)]:
+    for name,fn in [('intake',intake),('clarify',clarify),('stop',stop),('plan',plan),('approve_plan',approve_plan),('fetch',fetch),('screen',screen),('broaden',broaden),('analyse',analyse),('write_brief',write_brief)]:
         g.add_node(name,fn)
     g.add_edge(START,'intake')
     g.add_conditional_edges('intake',route_intake,{'clarify':'clarify','plan':'plan','stop':'stop','end':END})
-    g.add_edge('clarify','intake'); g.add_edge('stop',END); g.add_edge('plan','fetch'); g.add_edge('fetch','screen')
+    g.add_edge('clarify','intake'); g.add_edge('stop',END)
+    g.add_conditional_edges('plan',route_plan,{'approve_plan':'approve_plan','fetch':'fetch'})
+    g.add_conditional_edges('approve_plan',route_approval,{'fetch':'fetch','end':END})
+    g.add_edge('fetch','screen')
     g.add_conditional_edges('screen',route_enough,{'analyse':'analyse','broaden':'broaden'})
     g.add_edge('broaden','fetch'); g.add_edge('analyse','write_brief'); g.add_edge('write_brief',END)
     return g.compile(checkpointer=checkpointer)

@@ -5,12 +5,16 @@ from scout.graph import build_graph
 from scout.runner import new_config,start,resume,pending,save_run
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--request'); parser.add_argument('--output',default='private_runs/latest'); parser.add_argument('--private-evidence',action='store_true'); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--request'); parser.add_argument('--output',default='private_runs/latest'); parser.add_argument('--private-evidence',action='store_true'); parser.add_argument('--review-plan',action='store_true'); args=parser.parse_args()
     missing=missing_keys()
     if missing: parser.error('Set these in .env: '+', '.join(missing))
     request=args.request or input('Hiring request: ')
-    graph=build_graph(); config=new_config(); result=start(graph,request,config)
+    graph=build_graph(); config=new_config(); result=start(graph,request,config,review_plan=args.review_plan)
     while question:=pending(result):
+        if question['type']=='plan_approval':
+            print('\nProposed plan:',question['plan'])
+            action='approve' if input('Approve plan? [y/N]: ').strip().lower()=='y' else 'cancel'
+            result=resume(graph,{'action':action},config); continue
         print('\nClarification required:')
         for i,q in enumerate(question['questions'],1): print(f'{i}. {q}')
         answer=input('Answer all questions in one message: ')
