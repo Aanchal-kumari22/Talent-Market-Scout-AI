@@ -1,0 +1,23 @@
+"""Generate readable Markdown from the same validated JSON, not a second LLM call."""
+from scout.models import MarketBrief
+
+def markdown(brief: MarketBrief):
+    b=brief.model_dump(); r=b['recommendations']; c=b['compensation']; d=b['demand']; notes=b['run_notes']
+    def money(x): return f"{c['currency']} {x:,.2f}" if x is not None else 'Unavailable'
+    lines=['# Talent Market Brief','',b['summary'],'','## Market insights','']
+    for i in b['insights']:
+        lines.append(f"- **{i['confidence']} confidence** ({i['posting_count']} postings): {i['finding']}")
+    lines += ['', '## Demand',f"- Observed relevant postings: {d['observed_postings']}",f"- Named employers: {d['named_employers']}",f"- Recent (last 7 days): {d['last_7_days']} of {d['dated_postings']} dated postings", '', '### Top employers']
+    lines += [f"- {e['name']}: {e['count']}" for e in d['top_employers']] or ['- No named employers.']
+    lines += ['', '## Compensation (annual)',f"- Disclosure: {c['disclosed_count']} postings ({c['disclosure_pct']}%)",f"- Usable pay observations: {c['usable_count']}",f"- Median: {money(c['median'])}",f"- Middle 50%: {money(c['p25'])} to {money(c['p75'])}",f"- Observed midpoint range: {money(c['minimum'])} to {money(c['maximum'])}", '', '## Skills']
+    lines += [f"- {s['name']}: {s['count']} ads ({s['percentage']}%)" for s in b['skills']] or ['- No verified skills.']
+    lines += ['', '## Recommendations',f"- Suggested job title: {r['job_title']}",f"- Salary band: {money(r['salary_band'][0])} to {money(r['salary_band'][1])}" if r['salary_band'] else '- Salary band: insufficient evidence.', '- Lead with: '+(', '.join(r['top_skills']) or 'No verified skills; review job descriptions manually.'), '', '## Hiring outlook', f"**{b['hiring_outlook']}** — {b['outlook_reason']}", '', '## Run notes', f"- Request: {notes['request']}",f"- Candidates retrieved: {notes['candidates']}; relevant analysed: {d['observed_postings']}; target: {notes['target']}; broaden retries: {notes['retries']}",f"- Run time (UTC): {notes['as_of']}"]
+    for exchange in notes['questions_and_answers']:
+        lines += ['- Questions: '+' / '.join(exchange['questions']), '- Answer: '+str(exchange['answer'])]
+    if not notes['questions_and_answers']: lines.append('- No clarification required.')
+    lines += [f'- {n}' for n in notes['assumptions_and_limitations']]
+    lines += ['', '### Search audit']
+    for q in notes['searches']:
+        lines.append(f"- {q['title']} | {q['location']} | {q['days']} days | page {q['page']} | {q['returned']} returned" + (f" | {q['error']}" if q['error'] else ''))
+    lines += ['', 'Source: [The Adzuna API](https://www.adzuna.co.uk/). Evidence IDs are in JSON; private evidence export is for permitted evaluation only.', '']
+    return '\n'.join(lines)

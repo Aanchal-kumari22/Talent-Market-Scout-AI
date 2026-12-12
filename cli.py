@@ -1,0 +1,24 @@
+"""Run in terminal; sample mode exports the actual API-backed reports."""
+import argparse
+from scout.config import missing_keys
+from scout.graph import build_graph
+from scout.runner import new_config,start,resume,pending,save_run
+
+def main():
+    parser=argparse.ArgumentParser(); parser.add_argument('--request'); parser.add_argument('--output',default='private_runs/latest'); parser.add_argument('--private-evidence',action='store_true'); args=parser.parse_args()
+    missing=missing_keys()
+    if missing: parser.error('Set these in .env: '+', '.join(missing))
+    request=args.request or input('Hiring request: ')
+    graph=build_graph(); config=new_config(); result=start(graph,request,config)
+    while question:=pending(result):
+        print('\nClarification required:')
+        for i,q in enumerate(question['questions'],1): print(f'{i}. {q}')
+        answer=input('Answer all questions in one message: ')
+        result=resume(graph,answer,config)
+    if result.get('brief'):
+        save_run(result,args.output,args.private_evidence); print(result['markdown']); print('Saved to:',args.output)
+    else:
+        print('Run ended without a brief:',result.get('notes',[]))
+        raise SystemExit(1)
+
+if __name__=='__main__': main()
