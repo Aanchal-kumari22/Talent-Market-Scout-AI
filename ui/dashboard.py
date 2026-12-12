@@ -6,8 +6,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from scout.analysis import age_days, annual_salary
-from datetime import datetime
+from scout.analysis import annual_salary
 from urllib.parse import urlsplit
 
 TEAL='#136F63'

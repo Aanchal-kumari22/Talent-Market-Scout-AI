@@ -1,4 +1,4 @@
-# Talent Market Scout AI
+# Talent Market Scout AI — Recruiter Edition
 
 An assessment prototype that converts a hiring request into an evidence-backed market brief. It uses LangGraph for explicit routing, Groq through LangChain for extraction and tool selection, and the Adzuna search API for job advertisements. It is not a production market intelligence product.
 
@@ -32,7 +32,9 @@ Obtain keys at https://console.groq.com/keys and https://developer.adzuna.com/. 
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open the Local URL printed in the terminal (usually http://localhost:8501). Enter `Data Analyst, Bangalore` and click Research market. For a new session click **New research run**, enter `Engineer, Texas`, answer the actual clarification questions (e.g. Software Engineer, Austin, Texas), and click Resume research. Use the download buttons for JSON and Markdown. Stop the server with Ctrl+C.
+Open the Local URL printed in the terminal (usually http://localhost:8501). Choose a suggested request or type your own. For the mandatory clear run, enter `Data Analyst, Bangalore` and **uncheck Review search plan before fetching** to demonstrate the direct path. For the ambiguous run, click **New research**, enter `Engineer, Texas`, answer the actual questions (e.g. Software Engineer, Austin, Texas), and click **Resume agent**. Leave plan review checked to demonstrate the optional second interrupt: edit equivalent titles, date window or target and approve (or cancel before fetching). The execution timeline records completed nodes, not simulated progress. After two runs, use **Compare markets**. Use the download buttons for JSON, Markdown or a ZIP containing both and `questions.json`. Stop the server with Ctrl+C.
+
+The sidebar's Research history retains the last five completed runs in this browser session; switching to a stored report makes no API calls. The Evidence explorer filters by employer/title/location, skill and usable pay, and opens source snippets and HTTPS listing links. Compensation, skills and recency charts use the same validated report, with no fabricated data. Do not publish private source snippets. History and checkpoints are not persistent.
 
 To see the CLI and graph pause directly:
 
@@ -77,6 +79,10 @@ TalentMarketScoutAI/
 │   ├── graph.py           # All nodes, routing, checkpointer
 │   ├── report.py          # Markdown renderer from Pydantic JSON
 │   └── runner.py          # Thread ID, Command resume, export
+├── ui/                   # Streamlit theme, charts, evidence, comparison
+│   ├── theme.py
+│   └── dashboard.py
+├── .streamlit/config.toml # Product theme
 ├── tests/
 │   ├── test_analysis.py   # Pure numerical tests
 │   └── test_graph.py      # Mocked graph, clarification, batch, quota tests
@@ -96,7 +102,10 @@ flowchart TD
     C -->|Command resume| I
     I -->|still unclear after 3 rounds| Z[Stop safely]
     I -->|clear| P[Plan]
-    P --> F[Fetch via bound tool]
+    P -->|review enabled| H[Approve or edit plan: interrupt]
+    H -->|approved| F[Fetch via bound tool]
+    H -->|cancelled| E
+    P -->|review disabled| F
     F --> R[Screen and extract in batches]
     R -->|insufficient and retries remain| B[Broaden date window]
     B --> F
@@ -109,7 +118,7 @@ flowchart TD
 
 The intake node decides whether required details are known. Optional seniority/work mode defaults to Any; country is inferred only when clear. Ambiguous input triggers `interrupt()`. The runner passes `Command(resume=answer)` with the same thread ID and the same compiled graph, then intake validates again. A new request has a new thread. MemorySaver is intentionally in-memory: restart loses checkpoints.
 
-Search plan defaults to 30 days, equivalent title variants, target 60. The LLM is bound to `search_jobs` and chooses title/page pairs; code executes permitted calls and enforces location, country, date window, budget and dedupe. Each round can make up to 3 logical search calls; each API call can make up to 3 HTTP attempts. If too few relevant ads remain after screening, the graph extends the date range to 60 and then 90 days, retaining role and location. It stops early for authentication/quota failures. Relevance and evidence-backed skill extraction run in groups of 15 for all candidates (including >200). Failed batches are excluded and noted. `analysis.py` merges per-posting evidence, not averages of batch medians.
+Search plan defaults to 30 days, equivalent title variants and target 60 (or the UI/CLI-configured target). Optional plan approval pauses before the first jobs call, records the original and approved plan, and preserves the role and location. The LLM is bound to `search_jobs` and chooses title/page pairs; code executes permitted calls and enforces location, country, date window, budget and dedupe. Each round can make up to 3 logical search calls; each API call can make up to 3 HTTP attempts. If too few relevant ads remain after screening, the graph extends the date range by 30 days per retry, capped at 90 (default: 60 then 90), retaining role and location. It stops early for authentication/quota failures. Relevance and evidence-backed skill extraction run in groups of 15 for all candidates (including >200). Failed batches are excluded and noted. `analysis.py` merges per-posting evidence, not averages of batch medians.
 
 ### Typed state field by field
 
@@ -120,6 +129,9 @@ Search plan defaults to 30 days, equivalent title variants, target 60. The LLM i
 | questions | Unresolved questions for conditional routing |
 | exchanges | Full Q&A history across interrupts |
 | plan | Titles, search days and desired sample size |
+| review_plan | Whether optional second pause is enabled |
+| target_override | Requested minimum relevant sample size |
+| plan_review | Original and approved search plan or cancellation |
 | retries | Broaden cycles (maximum two) |
 | seen | All deduplicated candidates |
 | relevant | Model-confirmed ads with verified skill mentions |
@@ -129,7 +141,7 @@ Search plan defaults to 30 days, equivalent title variants, target 60. The LLM i
 | metrics | Computed demand, pay and skill statistics |
 | brief | Final validated MarketBrief dictionary |
 | markdown | Human-readable rendering of the same brief |
-| status | Running, complete, needs_input, or failed |
+| status | Running, complete, needs_input, cancelled, or failed |
 
 ### Analysis and decisions
 
@@ -161,8 +173,12 @@ Push a clean GitHub repository first. Create a Python Web Service on Render, con
 | Browser won't resume after restart | MemorySaver is in process; begin new run |
 | Slow large sample | Use smaller target for development; batch processing is sequential |
 
-Public API returns snippets, not complete postings; location, seniority, work mode, salary period and employer identity may be incomplete. Ad duplicates may survive when wording changes. Model relevance can be wrong; confidence tags are heuristics. The query strategy is deliberately budgeted and the LLM cannot query arbitrary scope. Automatic FX, persistent memory, plan approval and parallel Send are not implemented. Live credentials and service compatibility must be verified locally. Four numerical tests passed in the creation environment; dependency installation was unavailable, so the graph integration tests and live runs have not yet been executed there.
+Public API returns snippets, not complete postings; location, seniority, work mode, salary period and employer identity may be incomplete. Ad duplicates may survive when wording changes. Model relevance can be wrong; confidence tags are heuristics. The query strategy is deliberately budgeted and the LLM cannot query arbitrary scope. Automatic FX, persistent memory and parallel Send are not implemented. Plan approval and streaming node progress are implemented, but their graph tests and browser rendering require local verification. Live credentials and service compatibility must be verified locally. Four numerical tests passed in the creation environment; dependency installation was unavailable, so the graph integration tests and live runs have not yet been executed there.
 
 ## 8. Source and usage
 
 Source: [The Adzuna API](https://www.adzuna.co.uk/). See [developer terms](https://developer.adzuna.com/docs/terms_of_service), [search docs](https://developer.adzuna.com/docs/search), [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts), [Groq LangChain](https://console.groq.com/docs/langchain). This is a personal evaluation prototype. Verify rights before public sample publication and deployment; do not upload raw ads or confidential material. Do not commit the assessment document or any API credentials.
+
+## 9. Git and submission
+
+This archive includes actual local Git history for the scaffold and enhancements, created under the generic author `Project scaffold`. Keep this history if using the new folder. See `IMPLEMENTATION_GUIDE.md` for setup, meaningful commits for your own testing/fixes, sample export, push and demo checklist. Do not claim the scaffold commits were personally authored by you. The assessment permits AI coding assistance; understand and verify the code.
