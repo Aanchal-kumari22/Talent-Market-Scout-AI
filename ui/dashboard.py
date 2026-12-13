@@ -37,6 +37,7 @@ def bar(rows, value, axis, key):
                labels={value:axis,'name':''},color_discrete_sequence=[TEAL])
     fig.update_traces(textposition='outside',cliponaxis=False)
     fig.update_layout(height=max(260,40*len(rows)+85),margin=dict(l=10,r=55,t=10,b=25),showlegend=False)
+    fig.update_xaxes(dtick=1 if df[value].max()<=12 else None)
     st.plotly_chart(fig,use_container_width=True,key=key,config={'displaylogo':False})
 
 
@@ -84,91 +85,89 @@ def evidence_explorer(result):
 
 
 def render_dashboard(result):
+    """Client report first, actual source jobs second, technical audit last."""
     b=result['brief']; d=b['demand']; c=b['compensation']; n=b['run_notes']; r=b['recommendations']
-    view=overview(b)
+    v=overview(b); req=n['parsed_request']; usable=c['usable_count']
     st.subheader(label(result))
-    st.caption(f"Hiring report · {n['as_of'][:10]} UTC · Search up to {n.get('final_plan',{}).get('days','?')} days")
+    scope=[req.get('seniority','Any'),req.get('work_mode','Any')]
+    scope=[x for x in scope if x and x.casefold()!='any']
+    st.caption(' · '.join([*scope, f"Report date: {n['as_of'][:10]}", f"Search: last {n.get('final_plan',{}).get('days','?')} days"]))
     a,z,y,x=st.columns(4)
-    a.metric('Jobs found',view['count']); z.metric('Companies hiring',view['companies'])
-    y.metric('Median annual pay',money(c['median'],c['currency']) if c['usable_count'] else 'Not available',help=f"Based on {c['usable_count']} usable salaries; small samples are not reliable market estimates.")
-    x.metric('New jobs (7 days)',view['recent'] if view['recent'] is not None else 'Unknown')
-    if d.get('provider_query_count') is not None:
-        q=d['provider_query_scope']; st.caption(f"Adzuna reports {d['provider_query_count']:,} results for the exact-title query ({q['days']} days), before screening. The Jobs found number above is our verified sample, not the full market.")
-    if view['short_sample'] or view['count']<n['target']:
-        st.warning(view['reliability']+' — '+view['warning'])
-    else: st.caption(view['reliability']+' · '+view['warning'])
-    if any(q.get('error') for q in n['searches']):
-        st.info('Some searches failed. The report uses only the data we could collect. See Advanced details for the cause.')
-    summary, skills, pay, evidence, audit=st.tabs(['Overview','Skills & companies','Salary','Jobs found','Advanced details'])
-    with summary:
-        st.markdown('### What we found')
-        for fact in view['facts']: st.write('• '+fact)
+    a.metric('Matching jobs',v['count']); z.metric('Companies hiring',v['companies'])
+    y.metric('Suggested annual pay',v['salary'],help='Requires at least five usable salary observations.')
+    x.metric('New jobs (7 days)',v['recent'] if v['recent'] is not None else 'Unknown')
+    if v['short_sample'] or v['count']<n['target']:
+        st.warning(v['reliability']+' — '+v['warning'])
+    else: st.caption(v['warning'])
+    report,jobs,details=st.tabs(['Market Report','Job Listings','Research Details'])
+    with report:
+        st.markdown('### 1. Market summary')
+        st.write(b['summary'])
+        st.markdown('### 2. Hiring recommendations')
         left,right=st.columns(2)
         with left.container(border=True):
-            st.markdown('#### Your hiring plan')
             st.caption('Suggested job title'); st.write(r['job_title'])
-            st.caption('Suggested annual salary'); st.write(view['salary'])
-            st.caption('Skills to highlight in your job ad')
-            if r['top_skills']:
-                for skill in r['top_skills']: st.write('• '+skill)
-                if view['short_sample']: st.caption('These skills come from a small sample. Check more job ads before using them as requirements.')
-            else: st.write('No confirmed skills yet.')
+            st.caption('Suggested annual salary'); st.write(v['salary'])
+            st.caption('Skills to highlight'); st.write(', '.join(r['top_skills']) or 'No confirmed skills yet')
         with right.container(border=True):
-            st.markdown('#### How difficult is hiring?')
-            st.write(b['hiring_outlook']+' · indicative only')
-            st.caption(b['outlook_reason'])
-            if view['short_sample']: st.warning('Not enough evidence to estimate hiring difficulty reliably.')
-            st.caption('We can see job ads, but not how many qualified candidates are available.')
-            st.markdown('#### What to do next')
-            if view['short_sample']: st.write('Collect more matching jobs before making a hiring decision.')
-            if not view['has_band']: st.write('Check more employer-disclosed salaries before setting a budget.')
-            if r['top_skills']: st.write('Review the most common skills before writing your job description.')
-            if not view['short_sample'] and view['has_band'] and not r['top_skills']: st.write('Review the original job descriptions to identify role-specific skills.')
-        st.caption('Explore the other tabs for charts and original job links. Full evidence and confidence ratings are in Advanced details.')
-    with skills:
+            st.caption('Hiring outlook'); st.write(b['hiring_outlook']+' — indicative only')
+            st.write(b['outlook_reason'])
+            if v['short_sample']: st.caption('Too few matching jobs for a reliable difficulty estimate.')
+        actions=[]
+        if v['count']<n['target']: actions.append('Collect more matching job ads before relying on the findings.')
+        if not v['has_band']: actions.append('Verify more employer-disclosed salaries before setting a budget.')
+        if r['top_skills']: actions.append('Use the confirmed skills as a starting point for the job description.')
+        if actions:
+            st.markdown('**What to do next**'); st.write(' '.join(actions))
+        st.markdown('### 3. Job demand and skills')
         left,right=st.columns(2)
         with left:
-            st.markdown('### Skills employers mention')
-            limit=st.slider('Show up to this many skills',3,20,5,key='skill_count')
-            bar(b['skills'][:limit],'count','Number of jobs','skill_chart')
-            st.caption('A skill is counted once per job. Hover over a bar to see its count.')
+            st.markdown('**Top hiring companies**'); bar(d['top_employers'][:6],'count','Matching jobs','employer_chart')
         with right:
-            st.markdown('### Companies hiring'); bar(d['top_employers'],'count','Number of jobs','employer_chart')
-        if view['short_sample']: st.info('Few jobs were found, so these rankings are only a starting point.')
-    with pay:
-        st.markdown('### What do these jobs pay?')
-        st.write(f"{c['disclosed_count']} of {view['count']} jobs disclose pay; {c['usable_count']} have usable annual salary information.")
-        if c['usable_count']:
-            a,z=st.columns(2); a.metric('Observed median annual pay',money(c['median'],c['currency'])); z.metric('Middle half of observed pay',money(c['p25'],c['currency'])+' – '+money(c['p75'],c['currency']))
-            with st.expander('View salary spread chart'): salary_chart(c)
-        if not view['has_band']:
-            st.info('Not enough salary information for a reliable recommendation. We need at least 5 usable salaries.')
-        if view['count']:
-            st.progress(c['disclosure_pct']/100,text=f"{c['disclosure_pct']:.1f}% of matching jobs disclose pay")
-        st.caption('Only employer-disclosed pay is used. Estimated or missing salaries are excluded.')
-    with evidence:
-        st.markdown('### Explore the matching jobs'); evidence_explorer(result)
-    with audit:
-        st.markdown('### How we reached these findings')
-        st.caption(b['summary']); st.write('Formal hiring outlook: '+b['hiring_outlook']); st.caption(b['outlook_reason'])
-        for i in b['insights']:
-            with st.container(border=True):
-                st.write(i['finding']); st.caption(f"{i['confidence']} confidence · {i['posting_count']} supporting ads")
-                with st.expander('Supporting posting IDs'): st.text(', '.join(i['evidence_ids']) or 'No supporting IDs')
-        a,z,y=st.columns(3); a.metric('Unique ads retrieved',n['candidates']); z.metric('API queries',len(n['searches'])); y.metric('Search retries',n['retries'])
-        with st.expander('Search plan and approval'): st.json({'final_plan':n.get('final_plan',{}),'plan_review':n.get('plan_review',{})})
-        with st.expander('Questions and answers'): st.json(n['questions_and_answers'])
-        st.caption(f"{n.get('batches_processed',0)} analysis batches · {n.get('unassessed_count',0)} ads could not be assessed.")
-        with st.expander('API search log'): st.dataframe(pd.DataFrame(n['searches']),hide_index=True,use_container_width=True)
-        with st.expander('Assumptions and limitations'):
+            st.markdown('**Most requested skills**'); bar(b['skills'][:8],'count','Matching jobs','skill_chart')
+        st.caption('Counts are from the matching sample; hover over charts for details. A skill is counted once per posting.')
+        st.markdown('### 4. Salary insights (annual)')
+        if usable==1:
+            st.write(f"**Observed pay: {money(c['median'],c['currency'])}** — one usable salary only, not a market salary estimate.")
+        elif usable>1:
+            a,z=st.columns(2); a.metric('Median of observed salaries',money(c['median'],c['currency'])); z.metric('Middle half of observed pay',money(c['p25'],c['currency'])+' – '+money(c['p75'],c['currency']))
+            with st.expander('Explore salary distribution'): salary_chart(c)
+        else: st.write('No usable employer-disclosed pay was found.')
+        if not v['has_band']: st.caption('At least five usable salaries are needed to recommend a salary band.')
+        st.caption(f"{c['disclosed_count']} of {v['count']} jobs disclose pay; {usable} usable annual salaries.")
+        if v['count']: st.progress(c['disclosure_pct']/100,text=f"{c['disclosure_pct']:.1f}% disclose pay")
+        st.markdown('### 5. Key findings and confidence')
+        st.dataframe(pd.DataFrame([{'Finding':i['finding'],'Supporting ads':i['posting_count'],'Confidence':i['confidence']} for i in b['insights']]),hide_index=True,use_container_width=True)
+        st.caption('Low = limited evidence; Medium = partial evidence; High = stronger sample evidence. Confidence is not a guarantee.')
+    with jobs:
+        st.markdown('### Explore matching jobs'); evidence_explorer(result)
+    with details:
+        st.markdown('### How the research was done')
+        a,z,y=st.columns(3); a.metric('Job ads collected',n['candidates']); z.metric('Matching jobs',v['count']); y.metric('Extra searches',n['retries'])
+        if d.get('provider_query_count') is not None:
+            q=d['provider_query_scope']; st.caption(f"Adzuna reported {d['provider_query_count']:,} results for the original title query ({q['days']} days), before screening. This is not the verified matching count.")
+        st.write(f"Normal analysis passes: {n.get('direct_passes',0)} · Parallel batches: {n.get('batches_processed',0)}")
+        if n.get('recovery_groups'): st.caption(f"Recovery groups: {n['recovery_groups']} (incomplete model response).")
+        if n.get('unassessed_count'): st.warning(f"{n['unassessed_count']} job ads could not be assessed and are excluded from findings.")
+        st.caption('Up to 200 collected postings: normal analysis. Above 200: parallel batch processing. Extra searches are limited to two.')
+        with st.expander('Search plan and clarification history'):
+            plan=n.get('final_plan',{}); st.write('Titles: '+', '.join(plan.get('titles',[])))
+            st.write(f"Location: {req['location']} · Search window: {plan.get('days','?')} days · Target: {n['target']}")
+            for exchange in n['questions_and_answers']:
+                st.write('Questions: '+' / '.join(exchange['questions'])); st.write('Answer: '+str(exchange['answer']))
+            if not n['questions_and_answers']: st.write('No clarification needed.')
+            if n.get('plan_review'): st.json(n['plan_review'])
+        with st.expander('Evidence and confidence details'):
+            st.dataframe(pd.DataFrame([{'Finding':i['finding'],'Confidence':i['confidence'],'Ads':i['posting_count'],'Source IDs':', '.join(i['evidence_ids'])} for i in b['insights']]),hide_index=True,use_container_width=True)
+        with st.expander('Technical search log and assumptions'):
+            st.dataframe(pd.DataFrame(n['searches']),hide_index=True,use_container_width=True)
             for note in n['assumptions_and_limitations']: st.text('• '+note)
-        with st.expander('Complete JSON brief'): st.json(b)
-    st.divider(); st.markdown('### Save your report')
+    st.divider(); st.markdown('### Download your report')
     a,z,y=st.columns(3)
     a.download_button('Readable report (.md)',result['markdown'],'brief.md','text/markdown',use_container_width=True)
     z.download_button('Data report (.json)',json.dumps(b,indent=2,ensure_ascii=False),'brief.json','application/json',use_container_width=True)
     y.download_button('Both reports (.zip)',bundle(result),'market_brief.zip','application/zip',use_container_width=True)
-    st.caption('Source: Adzuna. Exports do not include full raw job descriptions. Check API publication permissions before sharing.')
+    st.caption('Source: Adzuna. Check API publication permissions before sharing.')
 
 
 def compare(history):

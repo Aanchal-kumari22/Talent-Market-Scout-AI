@@ -32,8 +32,8 @@ if 'history' not in ss: ss.history=[]
 if 'events' not in ss: ss.events=[]
 
 STAGES={'intake':'Understood your request','clarify':'Received your answers','plan':'Prepared the search',
-        'approve_plan':'Search plan confirmed','fetch':'Found job ads','screen':'Preparing batches for analysis',
-        'screen_batch':'Analysed a batch of job descriptions','merge_batches':'Combined results and checked matching jobs',
+        'approve_plan':'Search plan confirmed','fetch':'Found job ads','screen':'Checking how to analyse the jobs',
+        'screen_direct':'Analysed job descriptions together','screen_batch':'Analysed a group of job descriptions','merge_batches':'Combined results and checked matching jobs',
         'broaden':'Looking further back for more jobs','analyse':'Calculated hiring insights','write_brief':'Created your report','stop':'Clarification limit reached'}
 
 
@@ -51,8 +51,11 @@ def execute(*,request=None,answer=None,review_plan=False,target=None,preferences
         with st.status('Researching the job market',expanded=True) as status:
             def on_node(node,value):
                 message=STAGES.get(node,node)
-                if node=='fetch': message+=f" · {len(value.get('seen',[]))} unique candidates so far"
-                if node=='screen_batch': message+=f" · {sum(len(b['ids']) for b in value.get('batch_results',[]))} ads reviewed"
+                if node=='fetch': message+=f" · {len(value.get('seen',[]))} unique job ads so far"
+                if node in ('screen_direct','screen_batch'):
+                    parts=value.get('batch_results',[])
+                    message+=f" · {sum(len(b['ids']) for b in parts)} ads reviewed"
+                    if any(b.get('mode')=='recovery' for b in parts): message+=' · recovered incomplete model results where possible'
                 if node=='merge_batches': message+=f" · {len(value.get('relevant',[]))} relevant ads so far"
                 if node=='broaden': message+=f" · retry {value.get('retries',0)} of 2"
                 ss.events.append(message); st.write('✓ '+message)
@@ -123,7 +126,7 @@ elif workspace=='About the agent':
     st.subheader('How the agent works')
     st.markdown('''**Explicit LangGraph StateGraph** · typed state · two human checkpoints (second optional) · bounded retries · Pydantic brief.
 
-**Flow:** Intake → clarify if needed → plan → optional approval → fetch → parallel screening with Send → merge → broaden and repeat if needed (max 2) → analyse → write brief.
+**Flow:** Intake → clarify if needed → plan → optional approval → fetch → direct analysis up to 200 jobs or parallel screening with Send above 200 → merge → broaden and repeat if needed (max 2) → analyse → write brief.
 
 **Evidence-first approach:** the model chooses tools and interprets job text; Python computes statistics. Every insight includes posting IDs and a confidence tag. The search sample is not a census.''')
     st.info('MemorySaver checkpoints and session history last for this session. The optional SQLite LangGraph Store persists preferences across local restarts. API quotas and snippet coverage limit results. Hiring outlook is a demand-only heuristic.')
