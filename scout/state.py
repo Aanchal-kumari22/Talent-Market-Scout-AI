@@ -1,5 +1,6 @@
 """Serializable state: each node returns only the keys it changes."""
-from typing import TypedDict, Any
+from typing import TypedDict, Annotated
+from operator import add
 
 class ScoutState(TypedDict, total=False):
     request_text: str
@@ -13,6 +14,9 @@ class ScoutState(TypedDict, total=False):
     retries: int                   # number of broaden cycles, max 2
     seen: list[dict]                # all deduplicated candidate postings
     relevant: list[dict]            # LLM-verified postings + skills
+    preferences: dict              # opt-in remembered currency
+    batch_results: Annotated[list[dict], add]  # append parallel worker results safely
+    failed_ids: list[str]           # ads with unavailable model assessment
     assessed_ids: list[str]         # don't reprocess duplicates on retry
     queries: list[dict]             # audit trail of successful/failed calls
     notes: list[str]               # assumptions, errors and limitations
