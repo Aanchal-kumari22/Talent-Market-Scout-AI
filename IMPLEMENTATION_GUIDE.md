@@ -43,7 +43,7 @@ The fallback model is optional. Use a valid model from your Groq account, with t
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-A successful Adzuna request has `error: None`; counts depend on actual API data. 401/403: verify credentials/access. 429: stop repeated calls and check quota. Timeout: check network; retry later. If Adzuna returns many jobs but the report keeps only a few, use Advanced details to distinguish candidate counts, failed model batches, relevant counts, and duplicates. Increase target only after checking errors. Do not invent postings or hide failed assessments. For a test failure, copy the traceback with credentials redacted. The full test suite must pass before you claim verification; tests use synthetic model and API fixtures, not live job ads.
+A successful Adzuna request has `error: None`; counts depend on actual API data. 401/403: verify credentials/access. 429: stop repeated calls and check quota. Timeout: check network; retry later. If Adzuna returns many jobs but the report keeps only a few, use Research Details to distinguish candidate counts, failed model batches, relevant counts, and duplicates. Increase target only after checking errors. Do not invent postings or hide failed assessments. For a test failure, copy the traceback with credentials redacted. The full test suite must pass before you claim verification; tests use synthetic model and API fixtures, not live job ads.
 
 ## 5. Start Streamlit
 
@@ -64,13 +64,13 @@ Use the Local URL printed by Streamlit, usually `http://localhost:8501`. Open Re
 | Cancel | Cancel at plan review | No brief/no API fetch |
 | Thin market | Choose a genuinely niche role and small location | Up to 2 broaden retries; partial result and caveat |
 | Missing salaries | Inspect a run with few pay observations | No made-up salary; band withheld below 5; observed median and quartiles if usable |
-| Large input | `pytest -v tests/test_graph.py -k over_200` | Actual graph using synthetic fixtures; batches ≤15; merged counts ≥300 |
+| Large input | `pytest -v tests/test_graph.py -k over_200` | Actual graph using synthetic fixtures; parallel batches ≤15 after crossing 200; merged counts ≥300 |
 | API failures | `pytest -v tests/test_api.py` | Mocked quota, timeouts, malformed payload, no secret output |
 | Invalid LLM output | `pytest -v tests/test_graph.py -k malformed` | Retries before using safe fallback |
 | Persistent preferences | Preferences → save INR, target 30, review on; start new run/restart app | Defaults remembered; forget button clears them |
 | Comparison | Finish two real runs; Compare markets | Compare observed samples with scope caveats |
 
-Use the main Overview for recruiter-facing results; Skills & companies, Salary and Jobs found answer details; Advanced details contains the individual confidence labels, evidence and run notes. Read the methodology in README before presenting hiring outlook. The app cannot infer candidate supply from job ads alone.
+Use the main Market Report for recruiter-facing results; Market Report and Job Listings answer details; Research Details contains the individual confidence labels, evidence and run notes. Read the methodology in README before presenting hiring outlook. The app cannot infer candidate supply from job ads alone.
 
 ## 7. Understand the code in order
 

@@ -28,7 +28,7 @@ Open the Local URL displayed by Streamlit. No additional backend server is neede
 - Research: example prompts, one hiring request, optional search settings, real completed-node progress, targeted clarification form and optional plan approval/edit/cancel.
 - Overview: matching jobs, employers, median pay, recent jobs, simple findings, recommended title/pay/skills, and the formal indicative hiring outlook.
 - Skills & companies: interactive charts; Salary: median, middle 50%, disclosure and salary spread; Jobs found: filters, source snippets and links.
-- Advanced details: individual confidence tags, support counts and IDs, question/answer history, batch counts, API audit, assumptions and JSON. Download Markdown, JSON or a ZIP with both and questions.
+- Research Details: individual confidence tags, support counts and IDs, question/answer history, batch counts, API audit, assumptions and JSON. Download Markdown, JSON or a ZIP with both and questions.
 - History and comparison: last five completed studies in the session; no extra API calls when revisiting them.
 - Preferences: explicitly save preferred currency, default target and review toggle in a local LangGraph SQLite Store. Forget them at any time. Local currency is used when an explicit FX rate is unavailable; no invented conversions. This is single-user memory, disabled on the shared Render template.
 
@@ -47,7 +47,8 @@ flowchart TD
     approve_plan -->|approve or edit| fetch
     approve_plan -->|cancel or invalid| END
     fetch --> screen
-    screen -->|Send fan-out| screen_batch
+    screen -->|above 200| screen_batch
+    screen -->|1 to 200| screen_direct --> merge_batches
     screen -->|no unseen ads| merge_batches
     screen_batch -->|reducer fan-in| merge_batches
     merge_batches -->|too few and retry available| broaden --> fetch
@@ -55,7 +56,7 @@ flowchart TD
     analyse --> write_brief --> END
 ```
 
-`MemorySaver` preserves the graph during interrupts. A UUID thread ID isolates each run. `Command(resume=...)` re-enters the paused node. `screen_batch` receives `BatchState` through `Send`; independent workers append their results using the list reducer in `ScoutState`. The fan-in merges only IDs not already assessed, including across retries. The configuration limits concurrent workers to two (free-model quota protection); batches contain at most 15 ads. The agent uses a bound `@tool` for model-selected search title/page combinations, with validated bounded fallback queries. At most three logical tool calls per search round, at most two broaden rounds (30→60→90 days by default), and at most three HTTP attempts for transient failures per call. Authentication and terminal quota errors stop broadening. Broaden uses unused pages first and never expands the requested role/location silently.
+`MemorySaver` preserves the graph during interrupts. A UUID thread ID isolates each run. `Command(resume=...)` re-enters the paused node. `screen_batch` receives `BatchState` through `Send`; independent workers append their results using the list reducer in `ScoutState`. The fan-in merges only IDs not already assessed, including across retries. The configuration limits concurrent workers to two (free-model quota protection); parallel batches contain at most 15 ads. At or below 200 collected ads the graph analyses the unseen postings together per search attempt; only incomplete model results trigger smaller sequential recovery groups. The agent uses a bound `@tool` for model-selected search title/page combinations, with validated bounded fallback queries. At most three logical tool calls per search round, at most two broaden rounds (30→60→90 days by default), and at most three HTTP attempts for transient failures per call. Authentication and terminal quota errors stop broadening. Broaden uses unused pages first and never expands the requested role/location silently.
 
 | File | Responsibility |
 |---|---|

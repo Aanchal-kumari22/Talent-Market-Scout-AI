@@ -11,7 +11,7 @@ Implementation is not the same as runtime verification. Check each feature local
 | LangChain `@tool` bound to model | `jobs.py`, `fetch` | Tool test/live run |
 | Deduplication | `merge_unique` | Duplicate test |
 | Conditional enough-or-broaden, max 2 | `route_enough`, `broaden` | Thin market test |
-| Analyse >200 in batches | `dispatch_batches`, `screen_batch` | >200 fixture |
+| Analyse >200 in batches | `dispatch_batches`, `screen_direct`, `screen_batch` | 200/201 boundary and >200 fixture |
 | Demand, recency, employers | `compute` | Numerical tests + evidence |
 | Compensation, median/middle 50%, disclosure | `analysis.py` | Numerical tests + real sample |
 | Skills once per ad, variants merged | `verified_skills`, `canonical`, `compute` | Numerical tests |
