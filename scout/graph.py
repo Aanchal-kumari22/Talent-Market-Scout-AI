@@ -12,7 +12,7 @@ from scout.jobs import search_jobs, merge_unique
 from scout.analysis import compute, verified_skills, positive
 from scout.report import markdown
 
-BATCH_SIZE = 15  # even 201+ jobs stay within a bounded context window
+from scout.analysis_routing import analysis_mode, chunks
 
 def build_graph(model=None, jobs_tool=None, checkpointer=None):
     model = model if model is not None else make_model()
@@ -156,15 +156,46 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         """Dispatch is separate from workers; no LLM work in this node."""
         return {}
 
+    def unseen(state):
+        assessed = set(state.get('assessed_ids', []))
+        return [j for j in state.get('seen', []) if j['id'] not in assessed]
+
     def dispatch_batches(state):
-        """Send creates one parallel worker per 15 unseen postings."""
-        assessed=set(state.get('assessed_ids',[]))
-        pending=[j for j in state.get('seen',[]) if j['id'] not in assessed]
-        if not pending:
+        pending = unseen(state)
+        mode = analysis_mode(len(state.get('seen', [])), len(pending))
+        if mode == 'skip':
             return 'merge_batches'
-        return [Send('screen_batch', {'request':state['request'],
-                    'batch':pending[i:i+BATCH_SIZE]})
-                for i in range(0,len(pending),BATCH_SIZE)]
+        if mode == 'direct':
+            return 'screen_direct'
+        # The assessment requires batching when the collected sample exceeds 200.
+        return [Send('screen_batch', {'request': state['request'], 'batch': group})
+                for group in chunks(pending)]
+
+    def screen_direct(state):
+        """One normal analysis call per search attempt, no Send for <=200 ads.
+
+        Recover only missing assessments if a large response is incomplete or
+        invalid after the structured-output retry. Recovery is sequential and
+        explicitly distinguished from normal parallel batch processing.
+        """
+        pending = unseen(state)
+        parts = screen_batch({'request': state['request'], 'batch': pending})['batch_results']
+        first = parts[0]
+        first['mode'] = 'direct'
+        failed = set(first['failed'])
+        if failed and len(pending) > 15:
+            missing = [j for j in pending if j['id'] in failed]
+            first['notes'].append('Direct model response incomplete; recovered missing assessments in smaller sequential groups for model limits.')
+            recovered = []
+            for group in chunks(missing):
+                item = screen_batch({'request': state['request'], 'batch': group})['batch_results'][0]
+                item['mode'] = 'recovery'
+                recovered.append(item)
+            # A posting is merged once. Remove retried IDs from the first result.
+            first['ids'] = [i for i in first['ids'] if i not in failed]
+            first['failed'] = []
+            parts += recovered
+        return {'batch_results': parts}
 
     def screen_batch(state: BatchState):
         """One independent worker; outputs only its own result to the reducer."""
@@ -177,7 +208,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
                 'a matching title and location suffice when optional seniority and work mode are Any. '
                 'If an explicitly required filter cannot be confirmed, reject rather than guess. '
                 'Extract only explicitly mentioned technical or role-specific skills with short exact evidence quotes. '
-                'Do not list generic outcomes such as actionable insights. Do not invent skills or salaries.',
+                'List concrete tools, languages, methods or domain competencies, not job titles, products being built, or generic outcomes. Do not invent skills or salaries. ',
                 {'request':state['request'],'postings':compact})
             by_id={x.job_id:x for x in res.jobs}
             for j in batch:
@@ -189,7 +220,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
             failed=[j['id'] for j in batch]
             notes.append(f'Batch of {len(batch)} ads excluded after model errors; no relevance or skills invented.')
         return {'batch_results':[{'ids':[j['id'] for j in batch],'relevant':relevant,
-                                  'failed':failed,'notes':notes}]}
+                                  'failed':failed,'notes':notes,'mode':'parallel'}]}
 
     def merge_batches(state):
         """Fan-in: consume new worker results exactly once across broaden cycles."""
@@ -197,11 +228,14 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         notes=list(state.get('notes',[])); failed=set(state.get('failed_ids',[]))
         for part in state.get('batch_results',[]):
             new=set(part['ids'])-assessed
-            if not new: continue
+            if not new:
+                # Empty direct result may contain recovery diagnostics.
+                if part.get('mode') == 'direct': notes.extend(part['notes'])
+                continue
             relevant=merge_unique(relevant,[j for j in part['relevant'] if j['id'] in new])
             failed.update(set(part['failed']) & new)
             assessed.update(new); notes.extend(part['notes'])
-        return {'relevant':relevant,'assessed_ids':sorted(assessed),'failed_ids':sorted(failed),'notes':notes}
+        return {'relevant':relevant,'assessed_ids':sorted(assessed),'failed_ids':sorted(failed),'notes':list(dict.fromkeys(notes))}
 
     def route_enough(state):
         if len(state.get('relevant',[]))>=state['plan']['target'] or state['retries']>=2: return 'analyse'
@@ -240,7 +274,8 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
                 draft=structured(model,BriefDraft,'Choose a suggested title from title_options and up to 5 skills '
                     'from skill_options only, prioritising frequency and requested role. Do not invent anything.',
                     {'request':req,'title_options':title_options,'skill_options':skill_options})
-                if draft.suggested_title in title_options: title=draft.suggested_title
+                # Preserve the requested occupation; don't narrow a general role to a specialty.
+                title=req['role']
                 valid=list(dict.fromkeys(s for s in draft.priority_skills if s in skill_options))
                 if valid: priority=valid
             except RuntimeError: notes.append('Recommendation model failed; ranked observed skills and requested title used.')
@@ -254,16 +289,18 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
             if not n: reason='No relevant evidence; Competitive is a required placeholder, not a market conclusion.'
         if not n: summary=f"No relevant {req['role']} advertisements were confirmed in {req['location']}. The available evidence is insufficient to establish market conditions."
         else: summary=f"We found {n} matching job ads for {req['role']} in {req['location']}, searching back up to {state['plan']['days']} days. {'The results describe only the jobs we found.' if c['usable_count'] else 'None of these jobs provided usable employer-disclosed salary information.'}"
+        if any(x in req.get('seniority','').casefold() for x in ('fresher','entry','junior','0–2','0-2')) and not any(x in title.casefold() for x in ('junior','entry','fresher','associate','graduate')):
+            title='Junior '+title
         rec=Recommendations(job_title=title,salary_band=[c['p25'],c['p75']] if c['usable_count']>=5 else None,currency=c['currency'],top_skills=priority)
         brief=MarketBrief(summary=summary,insights=m['insights'],recommendations=rec,hiring_outlook=outlook,outlook_reason=reason,
             run_notes={'request':state['request_text'],'parsed_request':req,'questions_and_answers':state.get('exchanges',[]),
-                       'candidates':len(state.get('seen',[])),'postings_analysed':n,'unassessed_count':len(state.get('failed_ids',[])), 'batches_processed':len(state.get('batch_results',[])),'target':state['plan']['target'],'retries':state['retries'],
+                       'candidates':len(state.get('seen',[])),'postings_analysed':n,'unassessed_count':len(state.get('failed_ids',[])), 'batches_processed':sum(x.get('mode')=='parallel' for x in state.get('batch_results',[])), 'direct_passes':sum(x.get('mode')=='direct' for x in state.get('batch_results',[])), 'recovery_groups':sum(x.get('mode')=='recovery' for x in state.get('batch_results',[])),'target':state['plan']['target'],'retries':state['retries'],
                        'searches':state['queries'],'plan_review':state.get('plan_review',{}),'final_plan':{**state['plan'],'location':req['location'],'country':req['country']},'assumptions_and_limitations':list(dict.fromkeys(notes)), 'as_of':m['as_of']},
             demand=d,compensation=c,skills=m['skills'])
         return {'brief':brief.model_dump(),'markdown':markdown(brief),'status':'complete'}
 
     g=StateGraph(ScoutState)
-    for name,fn in [('intake',intake),('clarify',clarify),('stop',stop),('plan',plan),('approve_plan',approve_plan),('fetch',fetch),('screen',screen),('screen_batch',screen_batch),('merge_batches',merge_batches),('broaden',broaden),('analyse',analyse),('write_brief',write_brief)]:
+    for name,fn in [('intake',intake),('clarify',clarify),('stop',stop),('plan',plan),('approve_plan',approve_plan),('fetch',fetch),('screen',screen),('screen_direct',screen_direct),('screen_batch',screen_batch),('merge_batches',merge_batches),('broaden',broaden),('analyse',analyse),('write_brief',write_brief)]:
         g.add_node(name,fn)
     g.add_edge(START,'intake')
     g.add_conditional_edges('intake',route_intake,{'clarify':'clarify','plan':'plan','stop':'stop','end':END})
@@ -271,7 +308,8 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
     g.add_conditional_edges('plan',route_plan,{'approve_plan':'approve_plan','fetch':'fetch'})
     g.add_conditional_edges('approve_plan',route_approval,{'fetch':'fetch','end':END})
     g.add_edge('fetch','screen')
-    g.add_conditional_edges('screen',dispatch_batches,['screen_batch','merge_batches'])
+    g.add_conditional_edges('screen',dispatch_batches,['screen_direct','screen_batch','merge_batches'])
+    g.add_edge('screen_direct','merge_batches')
     g.add_edge('screen_batch','merge_batches')
     g.add_conditional_edges('merge_batches',route_enough,{'analyse':'analyse','broaden':'broaden'})
     g.add_edge('broaden','fetch'); g.add_edge('analyse','write_brief'); g.add_edge('write_brief',END)

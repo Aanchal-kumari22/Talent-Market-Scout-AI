@@ -42,3 +42,9 @@ def test_alias_count_once_and_invalid_salary():
     m=compute([job(skills=['Postgres','postgresql','SQL','sql'],salary_min=float('nan'),salary_max=None)],{},'INR')
     assert {s['name']:s['count'] for s in m['skills']}=={'postgresql':1,'sql':1}
     assert m['compensation']['median'] is None
+
+
+def test_reject_job_titles_and_generic_skill_labels():
+    j=job(description='Front end developer, Python, automation environment, Java developer')
+    a=JobAssessment(job_id='1',relevant=True,skills=[SkillEvidence(name=n,quote=n) for n in ['Front end developer','Python','automation environment','Java developer']])
+    assert verified_skills(j,a)==['java','python']

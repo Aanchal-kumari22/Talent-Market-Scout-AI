@@ -8,11 +8,19 @@ ALIASES = {'postgres':'postgresql','postgres sql':'postgresql','postgre sql':'po
            'js':'javascript','nodejs':'node.js','node js':'node.js','reactjs':'react',
            'react.js':'react','react js':'react','amazon web services':'aws','ms excel':'excel',
            'microsoft excel':'excel','structured query language':'sql','powerbi':'power bi',
-           'power bi desktop':'power bi','python3':'python','python 3':'python','microsoft power bi':'power bi','restful api':'rest api','rest apis':'rest api','restful apis':'rest api','k8s':'kubernetes'}
+           'power bi desktop':'power bi','python3':'python','python 3':'python','microsoft power bi':'power bi','restful api':'rest api','rest apis':'rest api','restful apis':'rest api','k8s':'kubernetes','node.js developer':'node.js','java developer':'java','.net developer':'.net','python developer':'python','frontend development':'front-end development','front end development':'front-end development','full stack development':'full-stack development'}
 
 def canonical(name):
     key = ' '.join(name.lower().strip().split())
     return ALIASES.get(key,key)
+
+def useful_skill(name):
+    # A role label or generic outcome is not a concrete skill.
+    vague = {'high-performance software','automation environment','scalable automation',
+             'actionable insights','software solutions','sdk','software','technology'}
+    return bool(name) and name not in vague and not re.search(
+        r'\b(developer|engineer|analyst|designer|manager|specialist|consultant)$', name)
+
 
 def verified_skills(job, assessment):
     text = (job['title']+' '+job['description']).casefold()
@@ -22,7 +30,7 @@ def verified_skills(job, assessment):
         name = canonical(s.name)
         # Require an actual excerpt and a literal canonical/alias mention within it.
         variants = {name, s.name.strip().casefold(), *[k for k,v in ALIASES.items() if v == name]}
-        if quote and quote in text and name and any(v and re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)', quote) for v in variants):
+        if quote and quote in text and useful_skill(name) and any(v and re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)', quote) for v in variants):
             found.add(name)
     return sorted(found)
 
@@ -115,7 +123,7 @@ def compute(jobs, request, local_currency, now=None):
     add(f'{len(recent)} of {len(dates)} dated advertisements were posted in the last 7 days.',[i for i,a in dates],len(dates)/n if n else 0)
     add(f'{len(employers)} distinct named employers; leading employer: '+(f"{employers[0]['name']} ({employers[0]['count']} ads)." if employers else 'not available.'),[i for e in employers for i in e['evidence_ids']],sum(e['count'] for e in employers)/n if n else 0)
     add(f'{stats.disclosed_count} of {n} advertisements disclose non-predicted pay ({stats.disclosure_pct:.1f}%).',ids)
-    add(f'Annual midpoint median: {currency} {stats.median:,.2f}; middle 50%: {stats.p25:,.2f}–{stats.p75:,.2f}.' if salaries else 'No usable employer-disclosed salary sample; no salary band inferred.',[i for i,_ in salary_rows],len(salaries)/n if n else 0)
+    add((f'One usable annual salary: {currency} {stats.median:,.2f}; insufficient to estimate market pay.' if len(salaries)==1 else f'Median observed annual pay: {currency} {stats.median:,.2f}; middle half: {stats.p25:,.2f}–{stats.p75:,.2f}.') if salaries else 'No usable employer-disclosed salaries; no salary band recommended.',[i for i,_ in salary_rows],len(salaries)/n if n else 0)
     for s in skills[:8]:
         add(f"{s['name']} appears in {s['count']} of {n} relevant ads ({s['percentage']}%).",s['evidence_ids'],s['count']/n if n else 0)
     return {'demand':{'observed_postings':n,'dated_postings':len(dates),'last_7_days':len(recent),'named_employers':len(employers),'top_employers':employers[:10]},

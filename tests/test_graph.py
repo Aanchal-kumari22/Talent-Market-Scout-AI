@@ -65,7 +65,10 @@ def test_over_200_batching(monkeypatch):
     monkeypatch.setenv('TARGET_POSTINGS','300')
     model=FakeModel(); result=start(build_graph(model,fixture_tool(50)),'Data Analyst, Bangalore',new_config())
     assert result['brief']['demand']['observed_postings']>=300
-    assert max(model.batch_sizes)<=15 and sum(model.batch_sizes)>=300
+    assert sum(model.batch_sizes)>=300
+    assert any(size>15 for size in model.batch_sizes)  # initial direct pass
+    assert result['brief']['run_notes']['batches_processed']>0
+    assert all(len(part['ids'])<=15 for part in result['batch_results'] if part['mode']=='parallel')
 
 def test_vague_answer_stops(monkeypatch):
     graph=build_graph(FakeModel(),fixture_tool(2)); config=new_config(); r=start(graph,'Engineer, Texas',config)
@@ -117,9 +120,10 @@ def test_parallel_worker_merge_does_not_double_count(monkeypatch):
     r=start(g,'Data Analyst, Bangalore',new_config(),target=60)
     assert r['retries']==2 and len(r['assessed_ids'])==20
     assert r['brief']['demand']['observed_postings']==20
-    assert r['brief']['run_notes']['batches_processed']==2
+    assert r['brief']['run_notes']['batches_processed']==0
+    assert r['brief']['run_notes']['direct_passes']==1
     assert sum(model.batch_sizes)==20
-    assert len(r['batch_results'])==2
+    assert len(r['batch_results'])==1
 
 
 def test_remembered_currency(monkeypatch):
@@ -152,3 +156,11 @@ def test_failed_batch_is_disclosed():
     r=start(build_graph(BrokenBatch(),fixture_tool(2,True)),'Data Analyst, Bangalore',new_config(),target=10)
     assert r['brief']['demand']['observed_postings']==0
     assert r['brief']['run_notes']['unassessed_count']==2
+
+
+def test_small_sample_direct_not_batched():
+    model=FakeModel(); r=start(build_graph(model,fixture_tool(30,True)), 'Data Analyst, Bangalore',new_config(),target=20)
+    assert model.batch_sizes==[30]
+    assert r['brief']['run_notes']['direct_passes']==1
+    assert r['brief']['run_notes']['batches_processed']==0
+    assert r['brief']['run_notes']['recovery_groups']==0
