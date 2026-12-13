@@ -3,8 +3,8 @@
 No live API results are bundled because no user credentials were available. Do not replace this step with made-up numbers. After filling `.env` and running the tests, run these from the project root in Windows PowerShell:
 
 ```powershell
-.\.venv\Scripts\python.exe cli.py --request "Data Analyst, Bangalore" --output samples/clear_request --private-evidence
-.\.venv\Scripts\python.exe cli.py --request "Engineer, Texas" --output samples/ambiguous_request --private-evidence
+.\.venv\Scripts\python.exe cli.py --request "Data Analyst, Bangalore" --target 30 --output samples/clear_request --private-evidence
+.\.venv\Scripts\python.exe cli.py --request "Engineer, Texas" --target 30 --output samples/ambiguous_request --private-evidence
 ```
 
 For the second run, answer the actual questions, e.g. `Software Engineer, Austin, Texas, any seniority`. The first should not pause; verify the behavior. If the model asks unnecessary questions or fails to clarify Engineer, inspect the prompts and adjust, then rerun. If live data is empty because of a service failure, fix the failure and rerun; thin legitimate data can be reported with caveats.
