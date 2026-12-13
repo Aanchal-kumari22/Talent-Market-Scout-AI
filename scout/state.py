@@ -24,3 +24,9 @@ class ScoutState(TypedDict, total=False):
     brief: dict                    # validated MarketBrief JSON data
     markdown: str                  # readable report
     status: str                    # running / complete / needs_input / failed
+
+
+class BatchState(TypedDict):
+    """Worker input passed via Send, not written into the shared graph state."""
+    request: dict
+    batch: list[dict]

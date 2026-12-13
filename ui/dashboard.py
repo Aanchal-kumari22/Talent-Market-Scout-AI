@@ -90,8 +90,10 @@ def render_dashboard(result):
     st.caption(f"Hiring report · {n['as_of'][:10]} UTC · Search up to {n.get('final_plan',{}).get('days','?')} days")
     a,z,y,x=st.columns(4)
     a.metric('Jobs found',view['count']); z.metric('Companies hiring',view['companies'])
-    y.metric('Median annual pay',money(c['median'],c['currency']) if c['usable_count']>=5 else 'Not enough data')
+    y.metric('Median annual pay',money(c['median'],c['currency']) if c['usable_count'] else 'Not available',help=f"Based on {c['usable_count']} usable salaries; small samples are not reliable market estimates.")
     x.metric('New jobs (7 days)',view['recent'] if view['recent'] is not None else 'Unknown')
+    if d.get('provider_query_count') is not None:
+        q=d['provider_query_scope']; st.caption(f"Adzuna reports {d['provider_query_count']:,} results for the exact-title query ({q['days']} days), before screening. The Jobs found number above is our verified sample, not the full market.")
     if view['short_sample'] or view['count']<n['target']:
         st.warning(view['reliability']+' — '+view['warning'])
     else: st.caption(view['reliability']+' · '+view['warning'])
@@ -113,7 +115,9 @@ def render_dashboard(result):
             else: st.write('No confirmed skills yet.')
         with right.container(border=True):
             st.markdown('#### How difficult is hiring?')
-            st.write(view['outlook'])
+            st.write(b['hiring_outlook']+' · indicative only')
+            st.caption(b['outlook_reason'])
+            if view['short_sample']: st.warning('Not enough evidence to estimate hiring difficulty reliably.')
             st.caption('We can see job ads, but not how many qualified candidates are available.')
             st.markdown('#### What to do next')
             if view['short_sample']: st.write('Collect more matching jobs before making a hiring decision.')
@@ -134,10 +138,10 @@ def render_dashboard(result):
     with pay:
         st.markdown('### What do these jobs pay?')
         st.write(f"{c['disclosed_count']} of {view['count']} jobs disclose pay; {c['usable_count']} have usable annual salary information.")
-        if view['has_band']:
-            a,z=st.columns(2); a.metric('Typical annual pay',money(c['median'],c['currency'])); z.metric('Suggested annual range',view['salary'])
+        if c['usable_count']:
+            a,z=st.columns(2); a.metric('Observed median annual pay',money(c['median'],c['currency'])); z.metric('Middle half of observed pay',money(c['p25'],c['currency'])+' – '+money(c['p75'],c['currency']))
             with st.expander('View salary spread chart'): salary_chart(c)
-        else:
+        if not view['has_band']:
             st.info('Not enough salary information for a reliable recommendation. We need at least 5 usable salaries.')
         if view['count']:
             st.progress(c['disclosure_pct']/100,text=f"{c['disclosure_pct']:.1f}% of matching jobs disclose pay")
@@ -154,6 +158,7 @@ def render_dashboard(result):
         a,z,y=st.columns(3); a.metric('Unique ads retrieved',n['candidates']); z.metric('API queries',len(n['searches'])); y.metric('Search retries',n['retries'])
         with st.expander('Search plan and approval'): st.json({'final_plan':n.get('final_plan',{}),'plan_review':n.get('plan_review',{})})
         with st.expander('Questions and answers'): st.json(n['questions_and_answers'])
+        st.caption(f"{n.get('batches_processed',0)} analysis batches · {n.get('unassessed_count',0)} ads could not be assessed.")
         with st.expander('API search log'): st.dataframe(pd.DataFrame(n['searches']),hide_index=True,use_container_width=True)
         with st.expander('Assumptions and limitations'):
             for note in n['assumptions_and_limitations']: st.text('• '+note)

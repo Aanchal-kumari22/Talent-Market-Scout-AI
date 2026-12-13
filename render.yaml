@@ -1,0 +1,22 @@
+# Deployment template only: set credentials in Render's dashboard, not in Git.
+services:
+  - type: web
+    name: talent-market-scout-ai
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.address 0.0.0.0 --server.port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.9
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      - key: ENABLE_LOCAL_MEMORY
+        value: "false"
+      - key: TARGET_POSTINGS
+        value: "30"
+      - key: SCOUT_ACCESS_CODE
+        sync: false

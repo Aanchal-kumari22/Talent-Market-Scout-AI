@@ -4,7 +4,7 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import interrupt, Send
-from scout.state import ScoutState
+from scout.state import ScoutState, BatchState
 from scout.models import HiringRequest, SearchPlan, BatchAssessment, BriefDraft, MarketBrief, Recommendations
 from scout.config import CURRENCIES, make_model, target_postings
 from scout.llm import structured
@@ -36,8 +36,8 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
             return {'status':'failed','notes':[*notes,'Intake model failed; verify Groq key, model and quota, then start again.']}
         req.country=req.country.strip().lower()
         req.currency=req.currency.strip().upper()
-        questions=[q for q in req.questions if q.strip()][:3]
-        if (not req.role.strip() or req.role.strip().lower() in ('engineer','developer','analyst','manager','specialist')) and not questions:
+        questions=list(dict.fromkeys(q.strip() for q in req.questions if q.strip()))[:3]
+        if (not req.role.strip() or req.role.strip().lower() in ('engineer','developer','analyst','manager','specialist')) and len(questions)<3 and not questions:
             questions.append('What specific job role or specialisation are you hiring for?')
         if (not req.location.strip() or req.country not in CURRENCIES) and len(questions)<3:
             questions.append('Which city or region and supported country should I search?')
@@ -166,7 +166,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
                     'batch':pending[i:i+BATCH_SIZE]})
                 for i in range(0,len(pending),BATCH_SIZE)]
 
-    def screen_batch(state):
+    def screen_batch(state: BatchState):
         """One independent worker; outputs only its own result to the reducer."""
         batch=state['batch']; relevant=[]; notes=[]; failed=[]
         compact=[{k:j[k] for k in ('id','title','location','description')} for j in batch]
@@ -215,14 +215,18 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
 
     def analyse(state):
         req=state['request']; local=CURRENCIES[req['country']]
-        return {'metrics':compute(state.get('relevant',[]),req,local)}
+        metrics=compute(state.get('relevant',[]),req,local)
+        first=next((q for q in state.get('queries',[]) if not q.get('error') and q['title']==req['role'] and isinstance(q.get('api_count'),int)),None)
+        metrics['demand']['provider_query_count']=first['api_count'] if first else None
+        metrics['demand']['provider_query_scope']={k:first[k] for k in ('title','location','days')} if first else None
+        return {'metrics':metrics}
 
     def write_brief(state):
         m=state['metrics']; req=state['request']; d=m['demand']; c=m['compensation']; n=d['observed_postings']
         notes=[*state.get('notes',[]),*req.get('assumptions',[])]
         if n<state['plan']['target']: notes.append('Target was not reached; treat results as directional.')
         notes.extend(['Adzuna search provides snippets rather than full descriptions; skills and scope may be incomplete.',
-                      'Counts are observed relevant advertisements, not total market vacancies or candidate supply.',
+                      'Counts are observed relevant advertisements, not total market vacancies or candidate supply. The optional provider count is for one search query only, before relevance screening; counts across queries overlap and are never summed.',
                       'Salary midpoint per ad; predicted and unclassified pay excluded. Missing period assumed annual for Adzuna fields; explicit hourly/monthly/weekly/daily rates annualised using 2080 hours/12 months/52 weeks/260 days. Part-time pay may not be comparable.',
                       'Confidence: High >=50 supporting ads and >=60% coverage; Medium >=15 and >=30%; otherwise Low. Sample coverage is not statistical representativeness.',
                       'Hiring outlook is a demand-only heuristic, not a measured talent shortage or time-to-hire forecast.'])

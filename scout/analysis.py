@@ -8,7 +8,7 @@ ALIASES = {'postgres':'postgresql','postgres sql':'postgresql','postgre sql':'po
            'js':'javascript','nodejs':'node.js','node js':'node.js','reactjs':'react',
            'react.js':'react','react js':'react','amazon web services':'aws','ms excel':'excel',
            'microsoft excel':'excel','structured query language':'sql','powerbi':'power bi',
-           'restful api':'rest api','rest apis':'rest api','restful apis':'rest api','k8s':'kubernetes'}
+           'power bi desktop':'power bi','python3':'python','python 3':'python','microsoft power bi':'power bi','restful api':'rest api','rest apis':'rest api','restful apis':'rest api','k8s':'kubernetes'}
 
 def canonical(name):
     key = ' '.join(name.lower().strip().split())
@@ -51,7 +51,7 @@ def annual_salary(job):
     factor = factors.get(period)
     if factor is None:
         return None
-    return mid*factor
+    return positive(mid*factor)
 
 def quantile(values, q):
     vals = sorted(values)
@@ -88,14 +88,15 @@ def compute(jobs, request, local_currency, now=None):
         if j.get('company'):
             k=j['company'].casefold()
             employer_map.setdefault(k,{'name':j['company'],'ids':[]})['ids'].append(j['id'])
-        for skill in set(j.get('skills',[])):
+        for skill in {canonical(s) for s in j.get('skills',[]) if s.strip()}:
             skill_map.setdefault(skill,[]).append(j['id'])
         age=age_days(j,now)
         if age is not None: dates.append((j['id'],age))
         if disclosed(j): disclosure_ids.append(j['id'])
         val=annual_salary(j)
         if val is not None and j.get('currency') == local_currency:
-            salary_rows.append((j['id'],val*rate))
+            converted=positive(val*rate)
+            if converted is not None: salary_rows.append((j['id'],converted))
     employers=[{'name':v['name'],'count':len(v['ids']),'evidence_ids':v['ids']} for v in employer_map.values()]
     employers.sort(key=lambda x:(-x['count'],x['name'].lower()))
     skills=[{'name':k,'count':len(v),'percentage':round(100*len(v)/n,1) if n else 0,'evidence_ids':v} for k,v in skill_map.items()]

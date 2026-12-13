@@ -14,8 +14,10 @@ def search_jobs(title: str, location: str, country: str, days: int = 30, page: i
     app_id, app_key = os.getenv('ADZUNA_APP_ID'), os.getenv('ADZUNA_APP_KEY')
     if not app_id or not app_key:
         return {'jobs': [], 'error': 'Adzuna credentials are missing.'}
-    params = {'app_id':app_id, 'app_key':app_key, 'what':title, 'where':location,
-              'max_days_old':days, 'results_per_page':50, 'sort_by':'date', 'content-type':'application/json'}
+    # Adzuna location alias: both spellings denote the same city.
+    where = 'Bangalore' if country=='in' and location.strip().casefold()=='bengaluru' else location
+    params = {'app_id':app_id, 'app_key':app_key, 'what':title, 'where':where,
+              'max_days_old':days, 'results_per_page':50, 'sort_by':'relevance', 'content-type':'application/json'}
     for attempt in range(3):
         try:
             response = requests.get(f'https://api.adzuna.com/v1/api/jobs/{country}/search/{page}',

@@ -1,5 +1,7 @@
 """Session-scoped Streamlit workspace with actual LangGraph node progress."""
 import logging
+import os
+import hmac
 import streamlit as st
 from scout.config import missing_keys, target_postings
 from scout.graph import build_graph
@@ -11,6 +13,21 @@ from ui.dashboard import render_dashboard, compare, label
 st.set_page_config(page_title='Talent Market Scout AI',page_icon='🔎',layout='wide')
 apply_theme()
 ss=st.session_state
+# A shared demo code protects API quota on hosted evaluation deployments.
+access_code=os.getenv('SCOUT_ACCESS_CODE','')
+if os.getenv('RENDER') and not access_code:
+    st.error('Host administrator: configure SCOUT_ACCESS_CODE before sharing this app.')
+    st.stop()
+if access_code and not ss.get('demo_authorised'):
+    st.subheader('Open the recruiter demo')
+    with st.form('access_form'):
+        entered=st.text_input('Demo access code',type='password')
+        unlock=st.form_submit_button('Open workspace')
+    if unlock:
+        if hmac.compare_digest(entered.encode(),access_code.encode()):
+            ss.demo_authorised=True; st.rerun()
+        else: st.error('Incorrect demo code.')
+    st.stop()
 if 'history' not in ss: ss.history=[]
 if 'events' not in ss: ss.events=[]
 
