@@ -2,14 +2,16 @@
 import argparse
 from scout.config import missing_keys
 from scout.graph import build_graph
+from scout.preferences import load_preferences
 from scout.runner import new_config,start,resume,pending,save_run
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--request'); parser.add_argument('--output',default='private_runs/latest'); parser.add_argument('--private-evidence',action='store_true'); parser.add_argument('--review-plan',action='store_true'); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--request'); parser.add_argument('--output',default='private_runs/latest'); parser.add_argument('--private-evidence',action='store_true'); parser.add_argument('--review-plan',action='store_true'); parser.add_argument('--use-preferences',action='store_true'); parser.add_argument('--target',type=int,choices=range(10,301),metavar='10-300'); args=parser.parse_args()
     missing=missing_keys()
     if missing: parser.error('Set these in .env: '+', '.join(missing))
     request=args.request or input('Hiring request: ')
-    graph=build_graph(); config=new_config(); result=start(graph,request,config,review_plan=args.review_plan)
+    prefs=load_preferences() if args.use_preferences else {}
+    graph=build_graph(); config=new_config(); result=start(graph,request,config,review_plan=args.review_plan or prefs.get('review_plan',False),target=args.target or prefs.get('target'),preferences=prefs)
     while question:=pending(result):
         if question['type']=='plan_approval':
             print('\nProposed plan:',question['plan'])

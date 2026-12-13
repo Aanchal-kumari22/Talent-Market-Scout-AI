@@ -8,3 +8,7 @@ __pycache__/
 .streamlit/secrets.toml
 private_runs/
 *.pdf
+.scout_data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

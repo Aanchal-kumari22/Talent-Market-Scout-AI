@@ -3,6 +3,7 @@ import logging
 import streamlit as st
 from scout.config import missing_keys, target_postings
 from scout.graph import build_graph
+from scout.preferences import enabled, load_preferences, save_preferences, forget_preferences
 from scout.runner import new_config, stream_run, pending
 from ui.theme import apply_theme, hero
 from ui.dashboard import render_dashboard, compare, label
@@ -14,7 +15,8 @@ if 'history' not in ss: ss.history=[]
 if 'events' not in ss: ss.events=[]
 
 STAGES={'intake':'Understood your request','clarify':'Received your answers','plan':'Prepared the search',
-        'approve_plan':'Search plan confirmed','fetch':'Found job ads','screen':'Checked matching jobs and skills',
+        'approve_plan':'Search plan confirmed','fetch':'Found job ads','screen':'Preparing batches for analysis',
+        'screen_batch':'Analysed a batch of job descriptions','merge_batches':'Combined results and checked matching jobs',
         'broaden':'Looking further back for more jobs','analyse':'Calculated hiring insights','write_brief':'Created your report','stop':'Clarification limit reached'}
 
 
@@ -25,7 +27,7 @@ def new_run():
     ss.workspace='Research'
 
 
-def execute(*,request=None,answer=None,review_plan=False,target=None):
+def execute(*,request=None,answer=None,review_plan=False,target=None,preferences=None):
     try:
         if request is not None:
             ss.scout_graph=build_graph(); ss.scout_config=new_config(); ss.events=[]
@@ -33,10 +35,11 @@ def execute(*,request=None,answer=None,review_plan=False,target=None):
             def on_node(node,value):
                 message=STAGES.get(node,node)
                 if node=='fetch': message+=f" · {len(value.get('seen',[]))} unique candidates so far"
-                if node=='screen': message+=f" · {len(value.get('relevant',[]))} relevant ads so far"
+                if node=='screen_batch': message+=f" · {sum(len(b['ids']) for b in value.get('batch_results',[]))} ads reviewed"
+                if node=='merge_batches': message+=f" · {len(value.get('relevant',[]))} relevant ads so far"
                 if node=='broaden': message+=f" · retry {value.get('retries',0)} of 2"
                 ss.events.append(message); st.write('✓ '+message)
-            result=stream_run(ss.scout_graph,ss.scout_config,on_node,request=request,answer=answer,review_plan=review_plan,target=target)
+            result=stream_run(ss.scout_graph,ss.scout_config,on_node,request=request,answer=answer,review_plan=review_plan,target=target,preferences=preferences)
             ss.result=result
             wait=pending(result)
             if wait: status.update(label='Waiting for your answer',state='complete',expanded=False)
@@ -59,7 +62,7 @@ def execute(*,request=None,answer=None,review_plan=False,target=None):
 with st.sidebar:
     st.markdown('### TALENT / SCOUT'); st.caption('Hiring intelligence workspace')
     st.button('＋ New research',on_click=new_run,use_container_width=True)
-    workspace=st.radio('Workspace',['Research','Research history','Compare markets','About the agent'],key='workspace')
+    workspace=st.radio('Workspace',['Research','Research history','Compare markets','Preferences','About the agent'],key='workspace')
     st.divider(); st.markdown('**Connection setup**')
     missing=missing_keys(); st.write('Environment keys configured' if not missing else 'Missing environment keys')
     if missing: st.caption(', '.join(missing))
@@ -67,15 +70,51 @@ with st.sidebar:
     st.divider(); st.markdown('**Data source**'); st.markdown('[The Adzuna API](https://www.adzuna.co.uk/)')
     st.caption('Assessment prototype · session-only research history. No claim of complete market coverage or measured candidate supply.')
 
+# Saved preferences survive new threads and local server restarts. They are not job history.
+if 'saved_preferences' not in ss:
+    try: ss.saved_preferences=load_preferences()
+    except Exception:
+        ss.saved_preferences={}
+        ss.memory_warning=True
 hero()
-if workspace=='About the agent':
+if workspace=='Preferences':
+    st.subheader('Your research preferences')
+    st.caption('Optional: save your default settings for future research on this computer.')
+    if not enabled(): st.info('Persistent preferences are disabled on this shared deployment.')
+    else:
+        if ss.get('memory_warning'): st.warning('Could not open saved preferences. Check the SQLite package and write permissions.')
+        prefs=ss.saved_preferences
+        with st.form('preferences_form'):
+            currencies=['','INR','USD','GBP','EUR','CAD','AUD','NZD','SGD','CHF','PLN','BRL','MXN','ZAR']
+            currency=st.selectbox('Preferred currency',currencies,index=currencies.index(prefs.get('currency','')),format_func=lambda c:c or 'Local currency')
+            target=st.slider('Default number of matching jobs',10,300,prefs.get('target',target_postings()))
+            review=st.checkbox('Review each search plan',value=prefs.get('review_plan',False))
+            save=st.form_submit_button('Remember my preferences',type='primary')
+        st.caption('If the preferred currency differs from the market currency, supply an exchange rate in the hiring request; otherwise local pay is used. Explicit request details override saved currency.')
+        if save:
+            try:
+                values={'currency':currency,'target':target,'review_plan':review}
+                save_preferences(values); ss.saved_preferences=values; ss.memory_warning=False
+                st.success('Preferences saved for future research.')
+            except Exception: st.error('Could not save preferences. Check write permissions and dependencies.')
+        if st.button('Forget saved preferences'):
+            try:
+                forget_preferences(); ss.saved_preferences={}; st.success('Saved preferences cleared.')
+            except Exception: st.error('Could not clear preferences.')
+        st.caption('Local single-user feature. No API credentials or job postings are stored here.')
+elif workspace=='About the agent':
     st.subheader('How the agent works')
     st.markdown('''**Explicit LangGraph StateGraph** · typed state · two human checkpoints (second optional) · bounded retries · Pydantic brief.
 
-**Flow:** Intake → clarify if needed → plan → optional approval → fetch → screen → broaden and repeat if needed (max 2) → analyse → write brief.
+**Flow:** Intake → clarify if needed → plan → optional approval → fetch → parallel screening with Send → merge → broaden and repeat if needed (max 2) → analyse → write brief.
 
 **Evidence-first approach:** the model chooses tools and interprets job text; Python computes statistics. Every insight includes posting IDs and a confidence tag. The search sample is not a census.''')
-    st.info('MemorySaver checkpoints and session history are in memory; restarting the server loses them. API quotas and snippet coverage limit results. Hiring outlook is a demand-only heuristic.')
+    st.info('MemorySaver checkpoints and session history last for this session. The optional SQLite LangGraph Store persists preferences across local restarts. API quotas and snippet coverage limit results. Hiring outlook is a demand-only heuristic.')
+    if st.checkbox('Show actual graph diagram'):
+        if missing: st.info('Configure the model key first.')
+        else:
+            try: st.code(build_graph().get_graph().draw_mermaid(),language='text')
+            except Exception: st.warning('Graph diagram unavailable; check setup.')
 elif workspace=='Research history':
     st.subheader('Research history'); st.caption('Up to five completed studies in this browser session. Viewing does not call any API.')
     if not ss.history: st.info('Complete a research run to build your history.')
@@ -95,14 +134,14 @@ else:
             with st.form('request_form'):
                 request=st.text_area('Hiring request',key='input_text',placeholder='e.g. Data Analyst, Bangalore',max_chars=2000,height=115)
                 with st.expander('Optional search settings'):
-                    target=st.slider('How many matching jobs should we aim for?',10,300,target_postings(),step=1,help='This is a target, not a guaranteed number of jobs.')
-                    review=st.checkbox('Let me review the search before starting',value=False,help='You can approve or edit the search plan before any job search.')
+                    target=st.slider('How many matching jobs should we aim for?',10,300,ss.saved_preferences.get('target',target_postings()),step=1,help='This is a target, not a guaranteed number of jobs.')
+                    review=st.checkbox('Let me review the search before starting',value=ss.saved_preferences.get('review_plan',False),help='You can approve or edit the search plan before any job search.')
                 submit=st.form_submit_button('Find jobs and create my report',type='primary',use_container_width=True)
             if missing: st.info('Set the three API credentials in .env before starting.')
             if submit:
                 if missing: st.error('Configure the missing keys first.')
                 elif not request.strip(): st.warning('Enter a hiring request.')
-                elif execute(request=request.strip(),review_plan=review,target=target): st.rerun()
+                elif execute(request=request.strip(),review_plan=review,target=target,preferences=ss.saved_preferences): st.rerun()
         st.markdown('#### What you will receive')
         a,b,c=st.columns(3)
         for col,title,desc in zip((a,b,c),('Jobs and companies','Salary information','Hiring advice'),('See who is hiring and how recently','Understand advertised pay','Find skills to highlight in your job ad')):
