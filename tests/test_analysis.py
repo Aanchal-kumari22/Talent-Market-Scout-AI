@@ -36,3 +36,9 @@ def test_skill_evidence():
     a=JobAssessment(job_id='1',relevant=True,skills=[SkillEvidence(name='PostgreSQL',quote='Postgres'),SkillEvidence(name='postgres',quote='Postgres'),SkillEvidence(name='AWS',quote='Python')])
     assert verified_skills(job(),a)==['postgresql']
     assert canonical(' Postgres ')=='postgresql'
+
+
+def test_alias_count_once_and_invalid_salary():
+    m=compute([job(skills=['Postgres','postgresql','SQL','sql'],salary_min=float('nan'),salary_max=None)],{},'INR')
+    assert {s['name']:s['count'] for s in m['skills']}=={'postgresql':1,'sql':1}
+    assert m['compensation']['median'] is None

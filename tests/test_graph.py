@@ -110,3 +110,45 @@ def test_streamed_resume():
     assert pending(r)['type']=='plan_approval' and 'fetch' not in events
     r=stream_run(graph,cfg,callback,answer={'action':'approve'})
     assert r['brief'] and 'write_brief' in events
+
+
+def test_parallel_worker_merge_does_not_double_count(monkeypatch):
+    model=FakeModel(); g=build_graph(model,fixture_tool(20,True))
+    r=start(g,'Data Analyst, Bangalore',new_config(),target=60)
+    assert r['retries']==2 and len(r['assessed_ids'])==20
+    assert r['brief']['demand']['observed_postings']==20
+    assert r['brief']['run_notes']['batches_processed']==2
+    assert sum(model.batch_sizes)==20
+    assert len(r['batch_results'])==2
+
+
+def test_remembered_currency(monkeypatch):
+    g=build_graph(FakeModel(),fixture_tool(15))
+    r=start(g,'Data Analyst, Bangalore',new_config(),target=10,preferences={'currency':'INR'})
+    assert r['request']['currency']=='INR'
+    assert any('Remembered currency' in n for n in r['brief']['run_notes']['assumptions_and_limitations'])
+
+
+def test_malformed_structured_output_recovers():
+    from scout.llm import structured
+    calls=[]
+    class Flaky:
+        def with_structured_output(self,schema,**kwargs):
+            def invoke(messages):
+                calls.append(1)
+                if len(calls)==1: return {'titles':[]}
+                return {'titles':['Data Analyst'],'days':30,'target':30}
+            return SimpleNamespace(invoke=invoke)
+    assert structured(Flaky(),SearchPlan,'plan',{}).titles==['Data Analyst']
+    assert len(calls)==2
+
+
+def test_failed_batch_is_disclosed():
+    class BrokenBatch(FakeModel):
+        def with_structured_output(self,schema,**kwargs):
+            if schema is BatchAssessment:
+                return SimpleNamespace(invoke=lambda _: {'jobs':'invalid'})
+            return super().with_structured_output(schema,**kwargs)
+    r=start(build_graph(BrokenBatch(),fixture_tool(2,True)),'Data Analyst, Bangalore',new_config(),target=10)
+    assert r['brief']['demand']['observed_postings']==0
+    assert r['brief']['run_notes']['unassessed_count']==2

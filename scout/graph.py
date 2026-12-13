@@ -1,5 +1,5 @@
 """Explicit LangGraph workflow. Inject model and tool for offline tests."""
-import json, re
+import json
 from langchain_core.messages import SystemMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import MemorySaver
@@ -74,7 +74,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
             titles=list(dict.fromkeys([req['role'],*[t.strip() for t in p.titles if t.strip()]]))[:5]
         except RuntimeError:
             titles=[req['role']]; notes=[*notes,'Search planning model failed; used exact requested title.']
-        return {'plan':SearchPlan(titles=titles,days=30,target=target).model_dump(), 'retries':0,
+        return {'plan':{**SearchPlan(titles=titles,days=30,target=target).model_dump(),'location':req['location'],'country':req['country']}, 'retries':0,
                 'seen':[],'relevant':[],'assessed_ids':[],'queries':[],'notes':notes}
 
     def route_plan(state):
@@ -91,7 +91,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         try:
             edited=SearchPlan.model_validate(answer.get('plan',original))
             titles=list(dict.fromkeys([state['request']['role'],*[t.strip() for t in edited.titles if t.strip()]]))[:5]
-            approved=SearchPlan(titles=titles,days=edited.days,target=edited.target).model_dump()
+            approved={**SearchPlan(titles=titles,days=edited.days,target=edited.target).model_dump(),'location':state['request']['location'],'country':state['request']['country']}
         except (ValueError,TypeError):
             return {'status':'failed','notes':[*state.get('notes',[]),'Invalid edited search plan; start a new run.']}
         return {'plan':approved,'plan_review':{'action':'approve','original':original,'approved':approved},
@@ -247,7 +247,7 @@ def build_graph(model=None, jobs_tool=None, checkpointer=None):
         # Conservative category when supply is unknown; explain why. No invented supply.
         if n>=60 and d['named_employers']>=25 and d['last_7_days']>=20:
             outlook='Hard to fill'; reason='Strong observed recent advertising and many competing employers; candidate supply is unmeasured, so this is a directional risk flag.'
-        elif n>=30 and d['named_employers']<5 and d['dated_postings']>=.7*n and d['last_7_days']<=.15*n:
+        elif n>=30 and 0<d['named_employers']<5 and d['dated_postings']>=.7*n and d['last_7_days']<=.15*n:
             outlook='Favourable'; reason='Low observed employer diversity and recent advertising suggest lower visible competition; actual talent supply is unknown.'
         else:
             outlook='Competitive'; reason='Competitive is a cautious default, not proof of hiring difficulty. We have job ads but no information on available candidates.'

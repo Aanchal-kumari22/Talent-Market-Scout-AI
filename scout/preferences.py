@@ -26,7 +26,9 @@ def clean_preferences(values):
     currency = str(values.get('currency', '')).upper()
     if currency not in ('', 'INR', 'USD', 'GBP', 'EUR', 'CAD', 'AUD', 'NZD', 'SGD', 'CHF', 'PLN', 'BRL', 'MXN', 'ZAR'):
         currency = ''
-    return {'currency': currency, 'target': max(10, min(300, int(values.get('target', 60)))),
+    try: target=int(values.get('target',60))
+    except (TypeError,ValueError): target=60
+    return {'currency': currency, 'target': max(10, min(300, target)),
             'review_plan': bool(values.get('review_plan', False))}
 
 

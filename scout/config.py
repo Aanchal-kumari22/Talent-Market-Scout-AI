@@ -1,9 +1,10 @@
 """Environment configuration; never log credentials."""
 import os
 from dotenv import load_dotenv
+from pathlib import Path
 from langchain_groq import ChatGroq
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / '.env')
 CURRENCIES = {'in':'INR','us':'USD','gb':'GBP','ca':'CAD','au':'AUD','nz':'NZD',
               'de':'EUR','fr':'EUR','nl':'EUR','at':'EUR','it':'EUR','es':'EUR',
               'be':'EUR','pl':'PLN','br':'BRL','mx':'MXN','sg':'SGD','za':'ZAR','ch':'CHF'}
