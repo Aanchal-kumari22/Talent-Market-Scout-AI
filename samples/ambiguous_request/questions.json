@@ -1,0 +1,16 @@
+[
+  {
+    "questions": [
+      "Which city in Texas would you like to target for the Engineer role?",
+      "Do you prefer a specific work mode (e.g., Remote, Hybrid, Onsite)?",
+      "What seniority level are you looking for (e.g., Junior, Mid, Senior)?"
+    ],
+    "answer": "Austin Hybrid Any Experience level"
+  },
+  {
+    "questions": [
+      "What specific job role or specialisation are you hiring for?"
+    ],
+    "answer": "Software Engineer"
+  }
+]

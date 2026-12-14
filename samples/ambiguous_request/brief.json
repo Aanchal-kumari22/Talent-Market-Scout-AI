@@ -1,0 +1,767 @@
+{
+  "summary": "We found 46 LLM-assessed matching job ads for Software Engineer in Austin, Texas, from 37 named employers in the combined sample. 9 were posted in the last week (dates known for 46 ads). 14 ads provided usable annual salary information; these results describe the collected sample, not the whole market.",
+  "insights": [
+    {
+      "finding": "46 distinct relevant advertisements were observed in the collected sample, not a census.",
+      "confidence": "Low",
+      "posting_count": 46,
+      "evidence_ids": [
+        "5975947797",
+        "5994422570",
+        "5989975507",
+        "5993735106",
+        "5989978241",
+        "5989973342",
+        "5993502432",
+        "5983861164",
+        "5983862005",
+        "5993502929",
+        "5983861431",
+        "5998555187",
+        "5980531765",
+        "5966895741",
+        "5968756436",
+        "5992379691",
+        "5981041302",
+        "5990880841",
+        "5978737827",
+        "6001194900",
+        "5949042816",
+        "5944652716",
+        "5952603046",
+        "5954127132",
+        "5969760563",
+        "5936346002",
+        "5955524814",
+        "5995633171",
+        "5953877856",
+        "5962938146",
+        "5962854223",
+        "6002542882",
+        "5946537761",
+        "5936556819",
+        "5989355920",
+        "6003622089",
+        "5991231302",
+        "5969231065",
+        "5998967840",
+        "5946041881",
+        "5955250066",
+        "5962828147",
+        "6001439415",
+        "5945546553",
+        "5989784350",
+        "5982311045"
+      ]
+    },
+    {
+      "finding": "9 of 46 dated advertisements were posted in the last 7 days.",
+      "confidence": "Low",
+      "posting_count": 46,
+      "evidence_ids": [
+        "5975947797",
+        "5994422570",
+        "5989975507",
+        "5993735106",
+        "5989978241",
+        "5989973342",
+        "5993502432",
+        "5983861164",
+        "5983862005",
+        "5993502929",
+        "5983861431",
+        "5998555187",
+        "5980531765",
+        "5966895741",
+        "5968756436",
+        "5992379691",
+        "5981041302",
+        "5990880841",
+        "5978737827",
+        "6001194900",
+        "5949042816",
+        "5944652716",
+        "5952603046",
+        "5954127132",
+        "5969760563",
+        "5936346002",
+        "5955524814",
+        "5995633171",
+        "5953877856",
+        "5962938146",
+        "5962854223",
+        "6002542882",
+        "5946537761",
+        "5936556819",
+        "5989355920",
+        "6003622089",
+        "5991231302",
+        "5969231065",
+        "5998967840",
+        "5946041881",
+        "5955250066",
+        "5962828147",
+        "6001439415",
+        "5945546553",
+        "5989784350",
+        "5982311045"
+      ]
+    },
+    {
+      "finding": "37 distinct named employers; leading employer: Procore (3 ads).",
+      "confidence": "Low",
+      "posting_count": 46,
+      "evidence_ids": [
+        "5983861164",
+        "5983862005",
+        "5983861431",
+        "6001194900",
+        "5995633171",
+        "5993502432",
+        "5993502929",
+        "6002542882",
+        "5945546553",
+        "5975947797",
+        "5994422570",
+        "5962938146",
+        "5962854223",
+        "5946537761",
+        "5989355920",
+        "5954127132",
+        "5953877856",
+        "5998555187",
+        "6003622089",
+        "5952603046",
+        "5962828147",
+        "5989784350",
+        "5989975507",
+        "5955250066",
+        "5944652716",
+        "6001439415",
+        "5969231065",
+        "5998967840",
+        "5968756436",
+        "5982311045",
+        "5946041881",
+        "5949042816",
+        "5989973342",
+        "5990880841",
+        "5989978241",
+        "5978737827",
+        "5969760563",
+        "5936556819",
+        "5993735106",
+        "5981041302",
+        "5966895741",
+        "5955524814",
+        "5991231302",
+        "5980531765",
+        "5992379691",
+        "5936346002"
+      ]
+    },
+    {
+      "finding": "14 of 46 advertisements disclose non-predicted pay (30.4%).",
+      "confidence": "Low",
+      "posting_count": 46,
+      "evidence_ids": [
+        "5975947797",
+        "5994422570",
+        "5989975507",
+        "5993735106",
+        "5989978241",
+        "5989973342",
+        "5993502432",
+        "5983861164",
+        "5983862005",
+        "5993502929",
+        "5983861431",
+        "5998555187",
+        "5980531765",
+        "5966895741",
+        "5968756436",
+        "5992379691",
+        "5981041302",
+        "5990880841",
+        "5978737827",
+        "6001194900",
+        "5949042816",
+        "5944652716",
+        "5952603046",
+        "5954127132",
+        "5969760563",
+        "5936346002",
+        "5955524814",
+        "5995633171",
+        "5953877856",
+        "5962938146",
+        "5962854223",
+        "6002542882",
+        "5946537761",
+        "5936556819",
+        "5989355920",
+        "6003622089",
+        "5991231302",
+        "5969231065",
+        "5998967840",
+        "5946041881",
+        "5955250066",
+        "5962828147",
+        "6001439415",
+        "5945546553",
+        "5989784350",
+        "5982311045"
+      ]
+    },
+    {
+      "finding": "Median observed annual pay: USD 156,250.00; middle half: 135,625.00–182,500.00.",
+      "confidence": "Low",
+      "posting_count": 14,
+      "evidence_ids": [
+        "5975947797",
+        "5994422570",
+        "5968756436",
+        "5952603046",
+        "5954127132",
+        "5969760563",
+        "5953877856",
+        "5962938146",
+        "5962854223",
+        "5946537761",
+        "5936556819",
+        "5989355920",
+        "5962828147",
+        "5982311045"
+      ]
+    },
+    {
+      "finding": "ai appears in 5 of 46 relevant ads (10.9%).",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5983862005",
+        "5955524814",
+        "5995633171",
+        "5946537761",
+        "5982311045"
+      ]
+    },
+    {
+      "finding": "c++ appears in 5 of 46 relevant ads (10.9%).",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5994422570",
+        "5989975507",
+        "5993735106",
+        "5989978241",
+        "5998967840"
+      ]
+    },
+    {
+      "finding": "platform appears in 5 of 46 relevant ads (10.9%).",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5983862005",
+        "5966895741",
+        "6001194900",
+        "5952603046",
+        "5969231065"
+      ]
+    },
+    {
+      "finding": "ai-native appears in 4 of 46 relevant ads (8.7%).",
+      "confidence": "Low",
+      "posting_count": 4,
+      "evidence_ids": [
+        "5966895741",
+        "6002542882",
+        "6001439415",
+        "5945546553"
+      ]
+    },
+    {
+      "finding": "linux appears in 4 of 46 relevant ads (8.7%).",
+      "confidence": "Low",
+      "posting_count": 4,
+      "evidence_ids": [
+        "5994422570",
+        "5993735106",
+        "5989978241",
+        "5969231065"
+      ]
+    },
+    {
+      "finding": "python appears in 4 of 46 relevant ads (8.7%).",
+      "confidence": "Low",
+      "posting_count": 4,
+      "evidence_ids": [
+        "5989975507",
+        "5993735106",
+        "5989978241",
+        "5992379691"
+      ]
+    },
+    {
+      "finding": "saas appears in 4 of 46 relevant ads (8.7%).",
+      "confidence": "Low",
+      "posting_count": 4,
+      "evidence_ids": [
+        "5983861164",
+        "6002542882",
+        "6001439415",
+        "5945546553"
+      ]
+    },
+    {
+      "finding": "communication appears in 3 of 46 relevant ads (6.5%).",
+      "confidence": "Low",
+      "posting_count": 3,
+      "evidence_ids": [
+        "5989975507",
+        "5993735106",
+        "5989978241"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": [
+      135625.0,
+      182500.0
+    ],
+    "currency": "USD",
+    "top_skills": [
+      "ai",
+      "c++",
+      "platform",
+      "ai-native",
+      "linux"
+    ]
+  },
+  "hiring_outlook": "Competitive",
+  "outlook_reason": "Evidence is incomplete or provisional; Competitive is a cautious placeholder, not a measured hiring-difficulty conclusion.",
+  "run_notes": {
+    "request": "Engineer, Texas",
+    "parsed_request": {
+      "role": "Software Engineer",
+      "location": "Austin, Texas",
+      "country": "us",
+      "seniority": "Any",
+      "work_mode": "Hybrid",
+      "currency": "USD",
+      "fx_rate": null,
+      "questions": [],
+      "assumptions": []
+    },
+    "questions_and_answers": [
+      {
+        "questions": [
+          "Which city in Texas would you like to target for the Engineer role?",
+          "Do you prefer a specific work mode (e.g., Remote, Hybrid, Onsite)?",
+          "What seniority level are you looking for (e.g., Junior, Mid, Senior)?"
+        ],
+        "answer": "Austin Hybrid Any Experience level"
+      },
+      {
+        "questions": [
+          "What specific job role or specialisation are you hiring for?"
+        ],
+        "answer": "Software Engineer"
+      }
+    ],
+    "candidates": 89,
+    "postings_analysed": 76,
+    "collected_count": 89,
+    "llm_matching_count": 46,
+    "locally_recovered_count": 0,
+    "llm_rejected_count": 30,
+    "llm_assessed_count": 76,
+    "unassessed_count": 13,
+    "llm_unavailable_count": 13,
+    "stop_reason": "Verified matching-job target reached; no further search needed.",
+    "stop_code": "target_met",
+    "provider_request_groups": 11,
+    "analysis_request_count": 14,
+    "model_issues": [
+      "rate_limit"
+    ],
+    "coverage_warning": "13 collected ads could not be assessed. Findings use available evidence only; the market count may be incomplete. AI issue(s): rate_limit.",
+    "batches_processed": 0,
+    "direct_passes": 2,
+    "recovery_groups": 0,
+    "target": 30,
+    "retries": 1,
+    "analysis_worker_seconds": 50.92,
+    "searches": [
+      {
+        "title": "Software Engineer",
+        "page": 1,
+        "days": 30,
+        "country": "us",
+        "location": "Austin, Texas",
+        "returned": 50,
+        "api_count": 1078,
+        "error": null,
+        "elapsed_seconds": 7.69
+      },
+      {
+        "title": "Software Engineer",
+        "page": 2,
+        "days": 60,
+        "country": "us",
+        "location": "Austin, Texas",
+        "returned": 50,
+        "api_count": 1632,
+        "error": null,
+        "elapsed_seconds": 14.0
+      }
+    ],
+    "plan_review": {},
+    "final_plan": {
+      "titles": [
+        "Software Engineer",
+        "Software Developer",
+        "Software Engineer (Hybrid)",
+        "Software Engineer, Austin",
+        "Software Engineer (US)"
+      ],
+      "days": 60,
+      "target": 30,
+      "location": "Austin, Texas",
+      "country": "us"
+    },
+    "assumptions_and_limitations": [
+      "Groq transport recovery: 1 alternate-model request(s), 0 timed retry attempt(s), 0 cooldown wait(s).",
+      "Groq transport recovery: 2 alternate-model request(s), 1 timed retry attempt(s), 0 cooldown wait(s).",
+      "One analysis node used 6 token-budgeted API request groups.",
+      "Broaden retry 1: date window extended to 60 days; location and role preserved.",
+      "Tool selection model failed; used deterministic bounded query fallback.",
+      "No valid model tool call; exact-scope fallback used.",
+      "Groq rate_limit: model assessment unavailable for 9 ads.",
+      "Remaining ads not sent because Groq is blocked.",
+      "One analysis node used 5 token-budgeted API request groups.",
+      "13 collected ads could not be assessed. Findings use available evidence only; the market count may be incomplete. AI issue(s): rate_limit.",
+      "Verified matching-job target reached; no further search needed.",
+      "Confidence capped at Low because some relevance assessments were unavailable or provisional.",
+      "Adzuna search provides snippets rather than full descriptions; skills and scope may be incomplete. Skills are explicit snippet mentions, not necessarily mandatory requirements. Local vocabulary matching supplements model extraction.",
+      "Counts are observed relevant advertisements, not total market vacancies or candidate supply. The optional provider count is for one search query only, before relevance screening; counts across queries overlap and are never summed.",
+      "Salary midpoint per ad; predicted and unclassified pay excluded. Missing period assumed annual for Adzuna fields; explicit hourly/monthly/weekly/daily rates annualised using 2080 hours/12 months/52 weeks/260 days. Part-time pay may not be comparable.",
+      "Confidence: High >=50 supporting ads and >=60% coverage; Medium >=15 and >=30%; otherwise Low. Sample coverage is not statistical representativeness.",
+      "Hiring outlook is a demand-only heuristic, not a measured talent shortage or time-to-hire forecast.",
+      "Suggested salary band is preliminary and low confidence; verify additional employer-disclosed salaries before budgeting."
+    ],
+    "as_of": "2026-12-14T14:03:55.479120+00:00"
+  },
+  "demand": {
+    "observed_postings": 46,
+    "dated_postings": 46,
+    "last_7_days": 9,
+    "named_employers": 37,
+    "top_employers": [
+      {
+        "name": "Procore",
+        "count": 3,
+        "evidence_ids": [
+          "5983861164",
+          "5983862005",
+          "5983861431"
+        ]
+      },
+      {
+        "name": "Care.com",
+        "count": 2,
+        "evidence_ids": [
+          "6001194900",
+          "5995633171"
+        ]
+      },
+      {
+        "name": "Elastic",
+        "count": 2,
+        "evidence_ids": [
+          "5993502432",
+          "5993502929"
+        ]
+      },
+      {
+        "name": "Fortive",
+        "count": 2,
+        "evidence_ids": [
+          "6002542882",
+          "5945546553"
+        ]
+      },
+      {
+        "name": "Jobot",
+        "count": 2,
+        "evidence_ids": [
+          "5975947797",
+          "5994422570"
+        ]
+      },
+      {
+        "name": "Panic Button",
+        "count": 2,
+        "evidence_ids": [
+          "5962938146",
+          "5962854223"
+        ]
+      },
+      {
+        "name": "Procore Technologies",
+        "count": 2,
+        "evidence_ids": [
+          "5946537761",
+          "5989355920"
+        ]
+      },
+      {
+        "name": "Texas Research International",
+        "count": 2,
+        "evidence_ids": [
+          "5954127132",
+          "5953877856"
+        ]
+      },
+      {
+        "name": "Apex Systems",
+        "count": 1,
+        "evidence_ids": [
+          "5998555187"
+        ]
+      },
+      {
+        "name": "Arista Networks",
+        "count": 1,
+        "evidence_ids": [
+          "6003622089"
+        ]
+      }
+    ],
+    "provider_query_count": 1078,
+    "provider_query_scope": {
+      "title": "Software Engineer",
+      "location": "Austin, Texas",
+      "days": 30
+    }
+  },
+  "compensation": {
+    "currency": "USD",
+    "period": "annual",
+    "disclosed_count": 14,
+    "usable_count": 14,
+    "disclosure_pct": 30.4,
+    "median": 156250.0,
+    "p25": 135625.0,
+    "p75": 182500.0,
+    "minimum": 97500.0,
+    "maximum": 200165.0
+  },
+  "skills": [
+    {
+      "name": "ai",
+      "count": 5,
+      "percentage": 10.9,
+      "evidence_ids": [
+        "5983862005",
+        "5955524814",
+        "5995633171",
+        "5946537761",
+        "5982311045"
+      ]
+    },
+    {
+      "name": "c++",
+      "count": 5,
+      "percentage": 10.9,
+      "evidence_ids": [
+        "5994422570",
+        "5989975507",
+        "5993735106",
+        "5989978241",
+        "5998967840"
+      ]
+    },
+    {
+      "name": "platform",
+      "count": 5,
+      "percentage": 10.9,
+      "evidence_ids": [
+        "5983862005",
+        "5966895741",
+        "6001194900",
+        "5952603046",
+        "5969231065"
+      ]
+    },
+    {
+      "name": "ai-native",
+      "count": 4,
+      "percentage": 8.7,
+      "evidence_ids": [
+        "5966895741",
+        "6002542882",
+        "6001439415",
+        "5945546553"
+      ]
+    },
+    {
+      "name": "linux",
+      "count": 4,
+      "percentage": 8.7,
+      "evidence_ids": [
+        "5994422570",
+        "5993735106",
+        "5989978241",
+        "5969231065"
+      ]
+    },
+    {
+      "name": "python",
+      "count": 4,
+      "percentage": 8.7,
+      "evidence_ids": [
+        "5989975507",
+        "5993735106",
+        "5989978241",
+        "5992379691"
+      ]
+    },
+    {
+      "name": "saas",
+      "count": 4,
+      "percentage": 8.7,
+      "evidence_ids": [
+        "5983861164",
+        "6002542882",
+        "6001439415",
+        "5945546553"
+      ]
+    },
+    {
+      "name": "communication",
+      "count": 3,
+      "percentage": 6.5,
+      "evidence_ids": [
+        "5989975507",
+        "5993735106",
+        "5989978241"
+      ]
+    },
+    {
+      "name": "data",
+      "count": 3,
+      "percentage": 6.5,
+      "evidence_ids": [
+        "5983862005",
+        "5995633171",
+        "5946537761"
+      ]
+    },
+    {
+      "name": "full-stack",
+      "count": 3,
+      "percentage": 6.5,
+      "evidence_ids": [
+        "5975947797",
+        "5968756436",
+        "5955250066"
+      ]
+    },
+    {
+      "name": "networking",
+      "count": 3,
+      "percentage": 6.5,
+      "evidence_ids": [
+        "6003622089",
+        "5969231065",
+        "5998967840"
+      ]
+    },
+    {
+      "name": "security",
+      "count": 3,
+      "percentage": 6.5,
+      "evidence_ids": [
+        "5955524814",
+        "5991231302",
+        "5998967840"
+      ]
+    },
+    {
+      "name": "4g lte",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "5989975507",
+        "5993735106"
+      ]
+    },
+    {
+      "name": "5g nr",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "5989975507",
+        "5993735106"
+      ]
+    },
+    {
+      "name": "ai tools",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "6002542882",
+        "6001439415"
+      ]
+    },
+    {
+      "name": "backend",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "5983861164",
+        "5995633171"
+      ]
+    },
+    {
+      "name": "cloud",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "5989973342",
+        "5936346002"
+      ]
+    },
+    {
+      "name": "cloud-native",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "5998555187",
+        "5945546553"
+      ]
+    },
+    {
+      "name": "console development",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "5962938146",
+        "5962854223"
+      ]
+    },
+    {
+      "name": "cross-platform",
+      "count": 2,
+      "percentage": 4.3,
+      "evidence_ids": [
+        "5962938146",
+        "5962854223"
+      ]
+    }
+  ],
+  "source": "The Adzuna API — https://www.adzuna.co.uk/"
+}

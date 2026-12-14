@@ -1,0 +1,684 @@
+{
+  "summary": "We found 44 LLM-assessed matching job ads for Data Analyst in Bangalore, from 38 named employers in the combined sample. 19 were posted in the last week (dates known for 44 ads). 4 ads provided usable annual salary information; these results describe the collected sample, not the whole market.",
+  "insights": [
+    {
+      "finding": "44 distinct relevant advertisements were observed in the collected sample, not a census.",
+      "confidence": "Medium",
+      "posting_count": 44,
+      "evidence_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "6000805227",
+        "6002220974",
+        "6001461608",
+        "6002218969",
+        "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5997996462",
+        "5991319463",
+        "5986177203",
+        "5970531286",
+        "5994548741",
+        "5973111570",
+        "5990723811",
+        "5987462482",
+        "5983333533",
+        "6000814523",
+        "6000805333",
+        "5975254354",
+        "5988869388",
+        "5993508417",
+        "6001429083",
+        "5967974292",
+        "5996926719",
+        "5993596793",
+        "5972595057",
+        "5993356835",
+        "5984919007",
+        "5985833675",
+        "5965395340",
+        "5994272064",
+        "5987462363",
+        "5996267978"
+      ]
+    },
+    {
+      "finding": "19 of 44 dated advertisements were posted in the last 7 days.",
+      "confidence": "Medium",
+      "posting_count": 44,
+      "evidence_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "6000805227",
+        "6002220974",
+        "6001461608",
+        "6002218969",
+        "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5997996462",
+        "5991319463",
+        "5986177203",
+        "5970531286",
+        "5994548741",
+        "5973111570",
+        "5990723811",
+        "5987462482",
+        "5983333533",
+        "6000814523",
+        "6000805333",
+        "5975254354",
+        "5988869388",
+        "5993508417",
+        "6001429083",
+        "5967974292",
+        "5996926719",
+        "5993596793",
+        "5972595057",
+        "5993356835",
+        "5984919007",
+        "5985833675",
+        "5965395340",
+        "5994272064",
+        "5987462363",
+        "5996267978"
+      ]
+    },
+    {
+      "finding": "38 distinct named employers; leading employer: Eurofins GSC IT DC (3 ads).",
+      "confidence": "Medium",
+      "posting_count": 44,
+      "evidence_ids": [
+        "5969568911",
+        "5988869393",
+        "5988869388",
+        "6001461608",
+        "6002218969",
+        "5986177203",
+        "5993356835",
+        "5983734064",
+        "5996767200",
+        "6002220974",
+        "5987462482",
+        "5972595057",
+        "5994548741",
+        "5993596793",
+        "5972408749",
+        "5987462363",
+        "5987239980",
+        "5996267978",
+        "5995666089",
+        "5990723811",
+        "6001429083",
+        "5972370915",
+        "5982300432",
+        "5989783492",
+        "6000804540",
+        "6000805227",
+        "6000805333",
+        "5975254354",
+        "5996252513",
+        "5970531286",
+        "5991319463",
+        "5965395340",
+        "5973111570",
+        "5993508417",
+        "5996926719",
+        "5997996462",
+        "6000814523",
+        "5984919007",
+        "5994272064",
+        "5985833675",
+        "5987233012",
+        "5983333533",
+        "5967974292",
+        "5979238099"
+      ]
+    },
+    {
+      "finding": "4 of 44 advertisements disclose non-predicted pay (9.1%).",
+      "confidence": "Medium",
+      "posting_count": 44,
+      "evidence_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "6000805227",
+        "6002220974",
+        "6001461608",
+        "6002218969",
+        "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5997996462",
+        "5991319463",
+        "5986177203",
+        "5970531286",
+        "5994548741",
+        "5973111570",
+        "5990723811",
+        "5987462482",
+        "5983333533",
+        "6000814523",
+        "6000805333",
+        "5975254354",
+        "5988869388",
+        "5993508417",
+        "6001429083",
+        "5967974292",
+        "5996926719",
+        "5993596793",
+        "5972595057",
+        "5993356835",
+        "5984919007",
+        "5985833675",
+        "5965395340",
+        "5994272064",
+        "5987462363",
+        "5996267978"
+      ]
+    },
+    {
+      "finding": "Median observed annual pay: INR 1,525,000.00; middle half: 1,237,500.00–1,687,500.00.",
+      "confidence": "Low",
+      "posting_count": 4,
+      "evidence_ids": [
+        "5987233012",
+        "5997996462",
+        "5967974292",
+        "5993596793"
+      ]
+    },
+    {
+      "finding": "data analysis appears in 7 of 44 relevant ads (15.9%).",
+      "confidence": "Low",
+      "posting_count": 7,
+      "evidence_ids": [
+        "6000805227",
+        "6002220974",
+        "5988869393",
+        "5986177203",
+        "5975254354",
+        "5988869388",
+        "5993356835"
+      ]
+    },
+    {
+      "finding": "business intelligence appears in 6 of 44 relevant ads (13.6%).",
+      "confidence": "Low",
+      "posting_count": 6,
+      "evidence_ids": [
+        "5982300432",
+        "6002220974",
+        "6001461608",
+        "6002218969",
+        "5988869393",
+        "5988869388"
+      ]
+    },
+    {
+      "finding": "ai appears in 5 of 44 relevant ads (11.4%).",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5987239980",
+        "5988869393",
+        "5988869388",
+        "5985833675",
+        "5965395340"
+      ]
+    },
+    {
+      "finding": "sql appears in 4 of 44 relevant ads (9.1%).",
+      "confidence": "Low",
+      "posting_count": 4,
+      "evidence_ids": [
+        "5983734064",
+        "6000805227",
+        "5996767200",
+        "5993596793"
+      ]
+    },
+    {
+      "finding": "data science appears in 3 of 44 relevant ads (6.8%).",
+      "confidence": "Low",
+      "posting_count": 3,
+      "evidence_ids": [
+        "5996252513",
+        "5975254354",
+        "5965395340"
+      ]
+    },
+    {
+      "finding": "automation appears in 2 of 44 relevant ads (4.5%).",
+      "confidence": "Low",
+      "posting_count": 2,
+      "evidence_ids": [
+        "5973111570",
+        "5975254354"
+      ]
+    },
+    {
+      "finding": "data pipelines appears in 2 of 44 relevant ads (4.5%).",
+      "confidence": "Low",
+      "posting_count": 2,
+      "evidence_ids": [
+        "5997996462",
+        "5993596793"
+      ]
+    },
+    {
+      "finding": "data quality appears in 2 of 44 relevant ads (4.5%).",
+      "confidence": "Low",
+      "posting_count": 2,
+      "evidence_ids": [
+        "5972408749",
+        "5996767200"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": null,
+    "currency": "INR",
+    "top_skills": [
+      "data analysis",
+      "business intelligence",
+      "ai",
+      "sql",
+      "data science"
+    ]
+  },
+  "hiring_outlook": "Competitive",
+  "outlook_reason": "Competitive is a cautious default, not proof of hiring difficulty. We have job ads but no information on available candidates.",
+  "run_notes": {
+    "request": "Data Analyst, Bangalore",
+    "parsed_request": {
+      "role": "Data Analyst",
+      "location": "Bangalore",
+      "country": "in",
+      "seniority": "Any",
+      "work_mode": "Any",
+      "currency": "INR",
+      "fx_rate": null,
+      "questions": [],
+      "assumptions": []
+    },
+    "questions_and_answers": [],
+    "candidates": 50,
+    "postings_analysed": 50,
+    "collected_count": 50,
+    "llm_matching_count": 44,
+    "locally_recovered_count": 0,
+    "llm_rejected_count": 6,
+    "llm_assessed_count": 50,
+    "unassessed_count": 0,
+    "llm_unavailable_count": 0,
+    "stop_reason": "Verified matching-job target reached; no further search needed.",
+    "stop_code": "target_met",
+    "provider_request_groups": 6,
+    "analysis_request_count": 7,
+    "model_issues": [],
+    "coverage_warning": "",
+    "batches_processed": 0,
+    "direct_passes": 1,
+    "recovery_groups": 0,
+    "target": 30,
+    "retries": 0,
+    "analysis_worker_seconds": 9.24,
+    "searches": [
+      {
+        "title": "Data Analyst",
+        "page": 1,
+        "days": 30,
+        "country": "in",
+        "location": "Bangalore",
+        "returned": 50,
+        "api_count": 203,
+        "error": null,
+        "elapsed_seconds": 2.67
+      }
+    ],
+    "plan_review": {},
+    "final_plan": {
+      "titles": [
+        "Data Analyst"
+      ],
+      "days": 30,
+      "target": 30,
+      "location": "Bangalore",
+      "country": "in"
+    },
+    "assumptions_and_limitations": [
+      "Groq transport recovery: 1 alternate-model request(s), 0 timed retry attempt(s), 0 cooldown wait(s).",
+      "One analysis node used 6 token-budgeted API request groups.",
+      "Verified matching-job target reached; no further search needed.",
+      "Adzuna search provides snippets rather than full descriptions; skills and scope may be incomplete. Skills are explicit snippet mentions, not necessarily mandatory requirements. Local vocabulary matching supplements model extraction.",
+      "Counts are observed relevant advertisements, not total market vacancies or candidate supply. The optional provider count is for one search query only, before relevance screening; counts across queries overlap and are never summed.",
+      "Salary midpoint per ad; predicted and unclassified pay excluded. Missing period assumed annual for Adzuna fields; explicit hourly/monthly/weekly/daily rates annualised using 2080 hours/12 months/52 weeks/260 days. Part-time pay may not be comparable.",
+      "Confidence: High >=50 supporting ads and >=60% coverage; Medium >=15 and >=30%; otherwise Low. Sample coverage is not statistical representativeness.",
+      "Hiring outlook is a demand-only heuristic, not a measured talent shortage or time-to-hire forecast."
+    ],
+    "as_of": "2026-12-14T14:00:01.635371+00:00"
+  },
+  "demand": {
+    "observed_postings": 44,
+    "dated_postings": 44,
+    "last_7_days": 19,
+    "named_employers": 38,
+    "top_employers": [
+      {
+        "name": "Eurofins GSC IT DC",
+        "count": 3,
+        "evidence_ids": [
+          "5969568911",
+          "5988869393",
+          "5988869388"
+        ]
+      },
+      {
+        "name": "Cisco",
+        "count": 2,
+        "evidence_ids": [
+          "6001461608",
+          "6002218969"
+        ]
+      },
+      {
+        "name": "Euromonitor",
+        "count": 2,
+        "evidence_ids": [
+          "5986177203",
+          "5993356835"
+        ]
+      },
+      {
+        "name": "Smiths Detection",
+        "count": 2,
+        "evidence_ids": [
+          "5983734064",
+          "5996767200"
+        ]
+      },
+      {
+        "name": "Target",
+        "count": 2,
+        "evidence_ids": [
+          "6002220974",
+          "5987462482"
+        ]
+      },
+      {
+        "name": "3M",
+        "count": 1,
+        "evidence_ids": [
+          "5972595057"
+        ]
+      },
+      {
+        "name": "7-Eleven Global Solution Center – India",
+        "count": 1,
+        "evidence_ids": [
+          "5994548741"
+        ]
+      },
+      {
+        "name": "Acme Services Private Limited",
+        "count": 1,
+        "evidence_ids": [
+          "5993596793"
+        ]
+      },
+      {
+        "name": "Aditi Tech Consulting Private Limited",
+        "count": 1,
+        "evidence_ids": [
+          "5972408749"
+        ]
+      },
+      {
+        "name": "American Express",
+        "count": 1,
+        "evidence_ids": [
+          "5987462363"
+        ]
+      }
+    ],
+    "provider_query_count": 203,
+    "provider_query_scope": {
+      "title": "Data Analyst",
+      "location": "Bangalore",
+      "days": 30
+    }
+  },
+  "compensation": {
+    "currency": "INR",
+    "period": "annual",
+    "disclosed_count": 4,
+    "usable_count": 4,
+    "disclosure_pct": 9.1,
+    "median": 1525000.0,
+    "p25": 1237500.0,
+    "p75": 1687500.0,
+    "minimum": 600000.0,
+    "maximum": 1950000.0
+  },
+  "skills": [
+    {
+      "name": "data analysis",
+      "count": 7,
+      "percentage": 15.9,
+      "evidence_ids": [
+        "6000805227",
+        "6002220974",
+        "5988869393",
+        "5986177203",
+        "5975254354",
+        "5988869388",
+        "5993356835"
+      ]
+    },
+    {
+      "name": "business intelligence",
+      "count": 6,
+      "percentage": 13.6,
+      "evidence_ids": [
+        "5982300432",
+        "6002220974",
+        "6001461608",
+        "6002218969",
+        "5988869393",
+        "5988869388"
+      ]
+    },
+    {
+      "name": "ai",
+      "count": 5,
+      "percentage": 11.4,
+      "evidence_ids": [
+        "5987239980",
+        "5988869393",
+        "5988869388",
+        "5985833675",
+        "5965395340"
+      ]
+    },
+    {
+      "name": "sql",
+      "count": 4,
+      "percentage": 9.1,
+      "evidence_ids": [
+        "5983734064",
+        "6000805227",
+        "5996767200",
+        "5993596793"
+      ]
+    },
+    {
+      "name": "data science",
+      "count": 3,
+      "percentage": 6.8,
+      "evidence_ids": [
+        "5996252513",
+        "5975254354",
+        "5965395340"
+      ]
+    },
+    {
+      "name": "automation",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "5973111570",
+        "5975254354"
+      ]
+    },
+    {
+      "name": "data pipelines",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "5997996462",
+        "5993596793"
+      ]
+    },
+    {
+      "name": "data quality",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "5972408749",
+        "5996767200"
+      ]
+    },
+    {
+      "name": "digital assets",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "5994548741",
+        "5975254354"
+      ]
+    },
+    {
+      "name": "intelligent automation",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "5988869393",
+        "5988869388"
+      ]
+    },
+    {
+      "name": "power bi",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "5983734064",
+        "5996767200"
+      ]
+    },
+    {
+      "name": "python",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "6000805227",
+        "5993596793"
+      ]
+    },
+    {
+      "name": "research",
+      "count": 2,
+      "percentage": 4.5,
+      "evidence_ids": [
+        "5993356835",
+        "5996267978"
+      ]
+    },
+    {
+      "name": "advanced analytics",
+      "count": 1,
+      "percentage": 2.3,
+      "evidence_ids": [
+        "6002220974"
+      ]
+    },
+    {
+      "name": "agile",
+      "count": 1,
+      "percentage": 2.3,
+      "evidence_ids": [
+        "5973111570"
+      ]
+    },
+    {
+      "name": "application development",
+      "count": 1,
+      "percentage": 2.3,
+      "evidence_ids": [
+        "5988869393"
+      ]
+    },
+    {
+      "name": "azure",
+      "count": 1,
+      "percentage": 2.3,
+      "evidence_ids": [
+        "5967974292"
+      ]
+    },
+    {
+      "name": "azure cloud",
+      "count": 1,
+      "percentage": 2.3,
+      "evidence_ids": [
+        "5967974292"
+      ]
+    },
+    {
+      "name": "bi/reporting tools",
+      "count": 1,
+      "percentage": 2.3,
+      "evidence_ids": [
+        "5984919007"
+      ]
+    },
+    {
+      "name": "blockchain research",
+      "count": 1,
+      "percentage": 2.3,
+      "evidence_ids": [
+        "5975254354"
+      ]
+    }
+  ],
+  "source": "The Adzuna API — https://www.adzuna.co.uk/"
+}
