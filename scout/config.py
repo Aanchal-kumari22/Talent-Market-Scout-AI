@@ -15,9 +15,13 @@ def target_postings():
     except ValueError:
         return 60
 
-def make_model():
-    return ChatGroq(model=os.getenv('GROQ_MODEL', 'openai/gpt-oss-20b'),
-                    temperature=0, max_retries=2, timeout=45)
+def make_model(model_name=None):
+    name=model_name or os.getenv('GROQ_MODEL','openai/gpt-oss-20b')
+    # Keep one retry policy in scout/llm.py, not another inside the SDK.
+    kwargs={'model':name,'temperature':0,'max_retries':0,'timeout':20}
+    if name in ('openai/gpt-oss-20b','openai/gpt-oss-120b'):
+        kwargs['reasoning_effort']='low'
+    return ChatGroq(**kwargs)
 
 def missing_keys():
     return [k for k in ('GROQ_API_KEY','ADZUNA_APP_ID','ADZUNA_APP_KEY') if not os.getenv(k)]

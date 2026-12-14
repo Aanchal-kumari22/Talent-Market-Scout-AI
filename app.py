@@ -2,6 +2,7 @@
 import logging
 import os
 import hmac
+from time import perf_counter
 import streamlit as st
 from scout.config import missing_keys, target_postings
 from scout.graph import build_graph
@@ -33,12 +34,12 @@ if 'events' not in ss: ss.events=[]
 
 STAGES={'intake':'Understood your request','clarify':'Received your answers','plan':'Prepared the search',
         'approve_plan':'Search plan confirmed','fetch':'Found job ads','screen':'Checking how to analyse the jobs',
-        'screen_direct':'Analysed job descriptions together','screen_batch':'Analysed a group of job descriptions','merge_batches':'Combined results and checked matching jobs',
+        'screen_direct':'Completed normal job analysis pass','screen_batch':'Analysed a group of job descriptions','merge_batches':'Combined results and checked matching jobs',
         'broaden':'Looking further back for more jobs','analyse':'Calculated hiring insights','write_brief':'Created your report','stop':'Clarification limit reached'}
 
 
 def new_run():
-    for k in ('scout_graph','scout_config','result','events','saved_thread','input_text','evidence_search','evidence_skill','evidence_pay'):
+    for k in ('scout_graph','scout_config','result','events','saved_thread','input_text','evidence_search','evidence_skill','evidence_pay','active_seconds'):
         ss.pop(k,None)
     ss.events=[]
     ss.workspace='Research'
@@ -47,24 +48,33 @@ def new_run():
 def execute(*,request=None,answer=None,review_plan=False,target=None,preferences=None):
     try:
         if request is not None:
-            ss.scout_graph=build_graph(); ss.scout_config=new_config(); ss.events=[]
+            ss.scout_graph=build_graph(); ss.scout_config=new_config(); ss.events=[]; ss.active_seconds=0.0
         with st.status('Researching the job market',expanded=True) as status:
             def on_node(node,value):
                 message=STAGES.get(node,node)
                 if node=='fetch': message+=f" · {len(value.get('seen',[]))} unique job ads so far"
                 if node in ('screen_direct','screen_batch'):
                     parts=value.get('batch_results',[])
-                    message+=f" · {sum(len(b['ids']) for b in parts)} ads reviewed"
-                    if any(b.get('mode')=='recovery' for b in parts): message+=' · recovered incomplete model results where possible'
-                if node=='merge_batches': message+=f" · {len(value.get('relevant',[]))} relevant ads so far"
+                    message+=f" · {sum(len(b['ids']) for b in parts)} ads processed or marked unavailable"
+                    groups=sum(b.get('transport_groups',0) for b in parts)
+                    if groups>1: message+=f' · {groups} API-sized requests'
+                    if any(b.get('mode')=='recovery' for b in parts): message+=' · attempted missing-record recovery'
+                if node=='merge_batches':
+                    matches=value.get('relevant',[]); local=sum(j.get('assessment_method')=='exact_scope_fallback' for j in matches)
+                    message+=f' · {len(matches)-local} LLM matches; {local} provisional'
                 if node=='broaden': message+=f" · retry {value.get('retries',0)} of 2"
+                if node=='write_brief':
+                    reason=value.get('brief',{}).get('run_notes',{}).get('stop_reason')
+                    if reason: message+=' · '+reason
                 ss.events.append(message); st.write('✓ '+message)
+            started=perf_counter()
             result=stream_run(ss.scout_graph,ss.scout_config,on_node,request=request,answer=answer,review_plan=review_plan,target=target,preferences=preferences)
+            ss.active_seconds=ss.get('active_seconds',0.0)+perf_counter()-started
             ss.result=result
             wait=pending(result)
             if wait: status.update(label='Waiting for your answer',state='complete',expanded=False)
             elif result.get('brief'):
-                status.update(label='Your hiring report is ready',state='complete',expanded=False)
+                status.update(label=f"{'Limited-evidence report' if result['brief']['run_notes'].get('coverage_warning') else 'Your hiring report is ready'} · {ss.active_seconds:.1f}s processing time",state='complete',expanded=False)
                 thread=ss.scout_config['configurable']['thread_id']
                 if ss.get('saved_thread')!=thread:
                     # Store completed result only; cap session history to avoid unbounded growth.
@@ -80,7 +90,7 @@ def execute(*,request=None,answer=None,review_plan=False,target=None,preferences
         return False
 
 with st.sidebar:
-    st.markdown('### TALENT / SCOUT'); st.caption('Hiring intelligence workspace')
+    st.markdown('### TALENT / SCOUT'); st.caption('Hiring intelligence workspace · Reliability update v2')
     st.button('＋ New research',on_click=new_run,use_container_width=True)
     workspace=st.radio('Workspace',['Research','Research history','Compare markets','Preferences','About the agent'],key='workspace')
     st.divider(); st.markdown('**Connection setup**')

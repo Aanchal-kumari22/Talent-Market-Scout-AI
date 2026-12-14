@@ -33,6 +33,14 @@ class JobAssessment(BaseModel):
 class BatchAssessment(BaseModel):
     jobs: list[JobAssessment]
 
+class CompactJobAssessment(BaseModel):
+    i: int = Field(ge=0, strict=True)  # zero-based index in this request
+    relevant: bool
+    skills: list[str] = Field(default_factory=list, max_length=8)
+
+class CompactAssessment(BaseModel):
+    jobs: list[CompactJobAssessment]
+
 class Insight(BaseModel):
     finding: str
     confidence: Confidence
@@ -73,3 +81,17 @@ class MarketBrief(BaseModel):
     compensation: SalaryStats
     skills: list[dict]
     source: str = 'The Adzuna API — https://www.adzuna.co.uk/'
+
+# Separate transport schema: strict Groq JSON Schema requires every property
+# to be required and additionalProperties=false on all nested objects.
+from pydantic import ConfigDict
+
+class WireJobAssessment(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    i: int
+    relevant: bool
+    skills: list[str]
+
+class WireAssessment(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    jobs: list[WireJobAssessment]

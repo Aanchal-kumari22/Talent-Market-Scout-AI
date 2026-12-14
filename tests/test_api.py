@@ -28,7 +28,7 @@ def test_rate_limit(monkeypatch):
     def get(*a,**kw):
         calls.append(1); return SimpleNamespace(status_code=429,headers={'Retry-After':'1'})
     monkeypatch.setattr('scout.jobs.requests.get',get)
-    r=invoke(); assert len(calls)==3 and '429' in r['error'] and not r['jobs']
+    r=invoke(); assert len(calls)==2 and '429' in r['error'] and not r['jobs']
 
 
 def test_timeout(monkeypatch):
@@ -36,7 +36,7 @@ def test_timeout(monkeypatch):
     def get(*a,**kw):
         calls.append(1); raise requests.Timeout('fake secret should never appear')
     monkeypatch.setattr('scout.jobs.requests.get',get)
-    r=invoke(); assert len(calls)==3 and 'timeout' in r['error'] and 'secret' not in r['error']
+    r=invoke(); assert len(calls)==2 and 'timeout' in r['error'] and 'secret' not in r['error']
 
 
 def test_malformed(monkeypatch):

@@ -16,7 +16,11 @@ def overview(brief):
     count, companies, recent = (d[k] for k in ('observed_postings','named_employers','last_7_days'))
     usable, disclosed = c['usable_count'], c['disclosed_count']
     band = brief['recommendations']['salary_band']
-    if count == 0:
+    provisional=n.get('locally_recovered_count',0)
+    confirmed=n.get('llm_matching_count',count-provisional)
+    if provisional or n.get('unassessed_count',0):
+        reliability = 'Provisional or incomplete analysis'
+    elif count == 0:
         reliability = 'No matching data'
     elif count < 15:
         reliability = 'Limited market data'
@@ -24,10 +28,12 @@ def overview(brief):
         reliability = 'Moderate sample size'
     else:
         reliability = 'Larger sample size'
-    warning = (f'Found {count} of the {n["target"]} matching jobs requested. ' if count < n['target'] else '')
+    warning = (f'Found {confirmed} of the {n["target"]} verified matching jobs requested. ' if confirmed < n['target'] else '')
+    if provisional: warning += f'{provisional} additional exact-scope matches are provisional. '
     warning += 'This is a sample of job ads, not the entire job market.'
-    outlook = 'Not enough evidence to determine' if count < 15 else brief['hiring_outlook'] + ' (estimate)'
+    outlook = 'Not enough evidence to determine' if confirmed < 15 or provisional or n.get('unassessed_count',0) else brief['hiring_outlook'] + ' (estimate)'
     facts = [f'{count} matching {"job" if count == 1 else "jobs"} from {companies} named {"employer" if companies == 1 else "employers"}.']
+    if provisional: facts[0] += f' ({confirmed} model-confirmed; {provisional} provisional.)'
     if d['dated_postings']:
         facts.append(f'{recent} of {d["dated_postings"]} ads with known dates were posted in the past 7 days.')
     else:
@@ -38,6 +44,6 @@ def overview(brief):
     else:
         salary = 'Not enough data'
         facts.append(f'{disclosed} of {count} ads disclose pay; {usable} can be used for annual salary calculations. At least 5 are needed to suggest a range.')
-    return dict(count=count,companies=companies,recent=recent if d['dated_postings'] else None,
+    return dict(count=count,confirmed=confirmed,provisional=provisional,companies=companies,recent=recent if d['dated_postings'] else None,
                 reliability=reliability,warning=warning,outlook=outlook,facts=facts,salary=salary,
                 short_sample=count<15,has_band=bool(band))

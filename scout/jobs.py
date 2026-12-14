@@ -18,15 +18,15 @@ def search_jobs(title: str, location: str, country: str, days: int = 30, page: i
     where = 'Bangalore' if country=='in' and location.strip().casefold()=='bengaluru' else location
     params = {'app_id':app_id, 'app_key':app_key, 'what':title, 'where':where,
               'max_days_old':days, 'results_per_page':50, 'sort_by':'relevance', 'content-type':'application/json'}
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             response = requests.get(f'https://api.adzuna.com/v1/api/jobs/{country}/search/{page}',
-                                    params=params, timeout=(5, 20))
+                                    params=params, timeout=(4, 8))
             if response.status_code in (429, 500, 502, 503, 504):
-                if attempt < 2:
+                if attempt < 1:
                     delay = response.headers.get('Retry-After','')
                     # Do not ignore a server-requested long wait; return a partial run.
-                    if delay and (not delay.isdigit() or int(delay) > 8):
+                    if delay and (not delay.isdigit() or int(delay) > 3):
                         return {'jobs': [], 'error': f'Adzuna HTTP {response.status_code}; retry later.'}
                     time.sleep(max(2**attempt, int(delay or 0)))
                     continue
@@ -39,7 +39,7 @@ def search_jobs(title: str, location: str, country: str, days: int = 30, page: i
             jobs = [normalize(row, country) for row in data['results'] if isinstance(row, dict) and row.get('title')]
             return {'jobs':jobs, 'api_count':data.get('count'), 'error':None}
         except requests.RequestException:
-            if attempt < 2:
+            if attempt < 1:
                 time.sleep(2**attempt)
                 continue
             return {'jobs':[], 'error':'Adzuna connection or timeout after retries.'}
