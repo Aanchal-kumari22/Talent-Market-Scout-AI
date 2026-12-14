@@ -1,9 +1,10 @@
 """No network or real keys. Fake model and tool exercise the actual StateGraph."""
 import json
 from types import SimpleNamespace
+from xml.parsers.expat import model
 from langchain_core.tools import tool
 from scout.graph import build_graph
-from scout.models import HiringRequest, SearchPlan, BatchAssessment, JobAssessment, SkillEvidence, BriefDraft
+from scout.models import HiringRequest, SearchPlan, CompactAssessment, CompactJobAssessment, BriefDraft
 from scout.runner import start,resume,pending,new_config
 from scout.jobs import normalize,merge_unique
 
@@ -20,9 +21,9 @@ class FakeModel:
                     return HiringRequest(role='Software Engineer',location='Austin',country='us')
                 return HiringRequest(role='Data Analyst',location='Bangalore',country='in')
             if schema is SearchPlan: return SearchPlan(titles=[p['role']])
-            if schema is BatchAssessment:
+            if schema is CompactAssessment:
                 self.batch_sizes.append(len(p['postings']))
-                return BatchAssessment(jobs=[JobAssessment(job_id=j['id'],relevant=True,skills=[SkillEvidence(name='SQL',quote='SQL')]) for j in p['postings']])
+                return CompactAssessment(jobs=[CompactJobAssessment(i=j['i'],relevant=True,skills=['SQL']) for j in p['postings']])
             if schema is BriefDraft: return BriefDraft(suggested_title=p['title_options'][0],priority_skills=p['skill_options'][:5])
             raise AssertionError(schema)
         return SimpleNamespace(invoke=invoke)
@@ -89,6 +90,7 @@ def test_api_failure(monkeypatch):
     result=start(build_graph(FakeModel(),search_jobs),'Data Analyst, Bangalore',new_config())
     assert result['brief']['demand']['observed_postings']==0 and result['retries']==0
     assert result['brief']['compensation']['median'] is None
+    assert 'could not be retrieved' in result['brief']['run_notes']['coverage_warning']
 
 
 def test_plan_review_edits_and_cancel():
@@ -150,12 +152,14 @@ def test_malformed_structured_output_recovers():
 def test_failed_batch_is_disclosed():
     class BrokenBatch(FakeModel):
         def with_structured_output(self,schema,**kwargs):
-            if schema is BatchAssessment:
+            if schema is CompactAssessment:
                 return SimpleNamespace(invoke=lambda _: {'jobs':'invalid'})
             return super().with_structured_output(schema,**kwargs)
     r=start(build_graph(BrokenBatch(),fixture_tool(2,True)),'Data Analyst, Bangalore',new_config(),target=10)
-    assert r['brief']['demand']['observed_postings']==0
-    assert r['brief']['run_notes']['unassessed_count']==2
+    assert r['brief']['demand']['observed_postings']==2
+    assert r['brief']['run_notes']['locally_recovered_count']==2
+    assert r['brief']['run_notes']['unassessed_count']==0
+    assert all(i['confidence']=='Low' for i in r['brief']['insights'])
 
 
 def test_small_sample_direct_not_batched():
@@ -164,3 +168,70 @@ def test_small_sample_direct_not_batched():
     assert r['brief']['run_notes']['direct_passes']==1
     assert r['brief']['run_notes']['batches_processed']==0
     assert r['brief']['run_notes']['recovery_groups']==0
+
+
+def test_compact_recovery_once_for_missing_rows():
+    class Partial(FakeModel):
+        def with_structured_output(self,schema,**kwargs):
+            wrapped=super().with_structured_output(schema,**kwargs)
+            if schema is not CompactAssessment: return wrapped
+            def invoke(messages):
+                result=wrapped.invoke(messages)
+                if len(self.batch_sizes)==1: return CompactAssessment(jobs=result.jobs[:20])
+                return result
+            return SimpleNamespace(invoke=invoke)
+    model=Partial()
+    r=start(build_graph(model,fixture_tool(50,True)), 'Data Analyst, Bangalore',new_config(),target=20)
+    # Token-budget-aware analysis may divide the original
+    # postings into smaller API-sized requests.
+    sizes = model.batch_sizes
+
+    # Ensure the partial-response recovery was exercised.
+    assert len(sizes) >= 2
+    assert 20 < sizes[0] <= 50
+
+    # Only the missing assessments should be retried.
+    assert sizes[1] == sizes[0] - 20
+
+    # All remaining original postings must be analysed.
+    assert sizes[0] + sum(sizes[2:]) == 50
+
+    # Verify the total work, including recovery.
+    assert sum(sizes) == 50 + (sizes[0] - 20)
+    assert r['brief']['run_notes']['recovery_groups']==1
+    assert r['brief']['run_notes']['batches_processed']==0
+    assert r['brief']['demand']['observed_postings']==50
+    assert r['brief']['run_notes']['unassessed_count']==0
+
+
+def test_all_local_fallback_does_not_meet_verified_target():
+    class Broken(FakeModel):
+        def with_structured_output(self,schema,**kwargs):
+            if schema is CompactAssessment:
+                return SimpleNamespace(invoke=lambda _: {'jobs':'invalid'})
+            return super().with_structured_output(schema,**kwargs)
+    r=start(build_graph(Broken(),fixture_tool(50,True)),'Data Analyst, Bangalore',new_config(),target=10)
+    n=r['brief']['run_notes']
+    assert n['llm_matching_count']==0 and n['locally_recovered_count']==50
+    assert n['llm_assessed_count']==0 and n['retries']==2 and n['stop_code']=='retry_limit'
+    assert r['brief']['hiring_outlook']=='Competitive'
+    assert all(i['confidence']=='Low' for i in r['brief']['insights'])
+
+
+def test_groq_native_schema_selection_and_json_recovery(monkeypatch):
+    from scout.llm import structured
+    from scout.models import WireAssessment
+    calls=[]
+    class MockGroq:
+        __module__='langchain_groq.chat_models'
+        model_name='openai/gpt-oss-20b'
+        def with_structured_output(self,schema,**kwargs):
+            calls.append((schema,kwargs))
+            return SimpleNamespace(invoke=lambda _: WireAssessment(jobs=[{'i':0,'relevant':True,'skills':['SQL']}]))
+    monkeypatch.delenv('GROQ_FALLBACK_MODEL',raising=False)
+    model=MockGroq()
+    for recovery in (False,True):
+        result=structured(model,CompactAssessment,'Assess',{},attempts=1,recovery=recovery)
+        assert result.jobs[0].relevant
+    assert calls[0]==(WireAssessment,{'method':'json_schema','strict':True})
+    assert calls[1]==(WireAssessment,{'method':'json_mode'})
