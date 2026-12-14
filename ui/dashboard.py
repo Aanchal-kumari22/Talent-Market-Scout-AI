@@ -67,13 +67,14 @@ def evidence_explorer(result):
     if not rows: return
     st.dataframe(pd.DataFrame([{'Job title':j['title'],'Employer':j['company'],'Location':j['location'],
                                'Posted':j['created'][:10],'Annual pay (local)':money(annual_salary(j),j['currency']),
-                               'Skills':', '.join(j.get('skills',[]))} for j in rows]),
+                               'Skills':', '.join(j.get('skills',[])), 'Assessment':'Provisional (local)' if j.get('assessment_method')=='exact_scope_fallback' else 'LLM assessed'} for j in rows]),
                  use_container_width=True,hide_index=True)
     lookup={j['id']:j for j in rows}
     selected=st.selectbox('Choose a job to see more',list(lookup),format_func=lambda k:f"{lookup[k]['title']} | {lookup[k]['company'] or 'Unnamed'} | {lookup[k]['location']}")
     j=lookup[selected]
     with st.container(border=True):
         st.text(f"{j['title']} · {j['company'] or 'Unnamed employer'}")
+        st.caption('Provisional title/location match, not LLM verified.' if j.get('assessment_method')=='exact_scope_fallback' else 'LLM-assessed match.')
         st.caption('Source snippet (may be truncated)')
         st.text(j['description'] or 'Description unavailable.')
         st.write('Skills mentioned:', ', '.join(j.get('skills',[])) or 'None')
@@ -92,13 +93,21 @@ def render_dashboard(result):
     scope=[req.get('seniority','Any'),req.get('work_mode','Any')]
     scope=[x for x in scope if x and x.casefold()!='any']
     st.caption(' · '.join([*scope, f"Report date: {n['as_of'][:10]}", f"Search: last {n.get('final_plan',{}).get('days','?')} days"]))
+    if n.get('coverage_warning'): st.warning(n['coverage_warning'])
+    provisional=n.get('locally_recovered_count',0); confirmed=n.get('llm_matching_count',v['count']-provisional)
+    unavailable=not v['count'] and bool(n.get('coverage_warning'))
     a,z,y,x=st.columns(4)
-    a.metric('Matching jobs',v['count']); z.metric('Companies hiring',v['companies'])
-    y.metric('Suggested annual pay',v['salary'],help='Requires at least five usable salary observations.')
+    a.metric('LLM matching jobs','Unavailable' if unavailable else confirmed); z.metric('Companies in sample','Unavailable' if unavailable else v['companies'])
+    if provisional: st.caption(f'{provisional} additional provisional matches. Charts and salary below describe the combined sample, not a fully verified market.')
+    # Short values avoid the ellipsis in the four-column metric layout.
+    band=r['salary_band']
+    short_pay=(f"₹{band[0]/100000:g}–{band[1]/100000:g} LPA" if band and c['currency']=='INR' else (money(c['median'],c['currency']) if band else 'Not enough data'))
+    y.metric('Provisional pay' if provisional and band else 'Suggested pay' if band and c['currency']=='INR' else 'Observed pay' if band else 'Suggested pay',short_pay,help=v['salary']+' per year; based on '+str(usable)+' usable salaries.')
     x.metric('New jobs (7 days)',v['recent'] if v['recent'] is not None else 'Unknown')
-    if v['short_sample'] or v['count']<n['target']:
-        st.warning(v['reliability']+' — '+v['warning'])
-    else: st.caption(v['warning'])
+    if not unavailable:
+        if v['short_sample'] or confirmed<n['target']:
+            st.warning(v['reliability']+' — '+v['warning'])
+        else: st.caption(v['warning'])
     report,jobs,details=st.tabs(['Market Report','Job Listings','Research Details'])
     with report:
         st.markdown('### 1. Market summary')
@@ -107,15 +116,16 @@ def render_dashboard(result):
         left,right=st.columns(2)
         with left.container(border=True):
             st.caption('Suggested job title'); st.write(r['job_title'])
-            st.caption('Suggested annual salary'); st.write(v['salary'])
+            st.caption('Provisional annual salary' if provisional else 'Suggested annual salary'); st.write(v['salary'])
+            if v['has_band'] and (usable<15 or c['disclosure_pct']<30): st.caption(f"Low confidence — preliminary range based on {usable} salaries ({c['disclosure_pct']:.1f}% disclose pay).")
             st.caption('Skills to highlight'); st.write(', '.join(r['top_skills']) or 'No confirmed skills yet')
         with right.container(border=True):
             st.caption('Hiring outlook'); st.write(b['hiring_outlook']+' — indicative only')
             st.write(b['outlook_reason'])
             if v['short_sample']: st.caption('Too few matching jobs for a reliable difficulty estimate.')
         actions=[]
-        if v['count']<n['target']: actions.append('Collect more matching job ads before relying on the findings.')
-        if not v['has_band']: actions.append('Verify more employer-disclosed salaries before setting a budget.')
+        if confirmed<n['target']: actions.append('Collect more matching job ads before relying on the findings.')
+        if not v['has_band'] or usable<15 or c['disclosure_pct']<30: actions.append('Verify more employer-disclosed salaries before setting a budget.')
         if r['top_skills']: actions.append('Use the confirmed skills as a starting point for the job description.')
         if actions:
             st.markdown('**What to do next**'); st.write(' '.join(actions))
@@ -125,7 +135,7 @@ def render_dashboard(result):
             st.markdown('**Top hiring companies**'); bar(d['top_employers'][:6],'count','Matching jobs','employer_chart')
         with right:
             st.markdown('**Most requested skills**'); bar(b['skills'][:8],'count','Matching jobs','skill_chart')
-        st.caption('Counts are from the matching sample; hover over charts for details. A skill is counted once per posting.')
+        st.caption('Counts show explicit skill mentions in available job snippets, once per posting. Full requirements may not be visible.')
         st.markdown('### 4. Salary insights (annual)')
         if usable==1:
             st.write(f"**Observed pay: {money(c['median'],c['currency'])}** — one usable salary only, not a market salary estimate.")
@@ -134,6 +144,7 @@ def render_dashboard(result):
             with st.expander('Explore salary distribution'): salary_chart(c)
         else: st.write('No usable employer-disclosed pay was found.')
         if not v['has_band']: st.caption('At least five usable salaries are needed to recommend a salary band.')
+        elif usable<15 or c['disclosure_pct']<30: st.warning('Preliminary salary range only. Verify more salaries before setting the hiring budget.')
         st.caption(f"{c['disclosed_count']} of {v['count']} jobs disclose pay; {usable} usable annual salaries.")
         if v['count']: st.progress(c['disclosure_pct']/100,text=f"{c['disclosure_pct']:.1f}% disclose pay")
         st.markdown('### 5. Key findings and confidence')
@@ -143,13 +154,23 @@ def render_dashboard(result):
         st.markdown('### Explore matching jobs'); evidence_explorer(result)
     with details:
         st.markdown('### How the research was done')
-        a,z,y=st.columns(3); a.metric('Job ads collected',n['candidates']); z.metric('Matching jobs',v['count']); y.metric('Extra searches',n['retries'])
+        if n.get('model_issues'): st.write('Groq issue(s) encountered: '+', '.join(n['model_issues']))
+        if n.get('locally_recovered_count'): st.caption(f"{n['locally_recovered_count']} matching ads recovered locally (not LLM verified).")
+        a,z,y=st.columns(3); a.metric('Job ads collected',n['candidates']); z.metric('LLM matching jobs',confirmed); y.metric('Extra searches',n['retries'])
+        if 'llm_assessed_count' in n:
+            st.table(pd.DataFrame([{'Assessment result':'LLM matching','Ads':confirmed},{'Assessment result':'LLM rejected','Ads':n['llm_rejected_count']},{'Assessment result':'Local provisional matches','Ads':provisional},{'Assessment result':'Unassessed','Ads':n['unassessed_count']}]))
+            st.write(f"Successfully assessed by LLM: {n['llm_assessed_count']} of {n['candidates']}.")
+        if n.get('stop_reason'): st.info(n['stop_reason'])
         if d.get('provider_query_count') is not None:
             q=d['provider_query_scope']; st.caption(f"Adzuna reported {d['provider_query_count']:,} results for the original title query ({q['days']} days), before screening. This is not the verified matching count.")
         st.write(f"Normal analysis passes: {n.get('direct_passes',0)} · Parallel batches: {n.get('batches_processed',0)}")
-        if n.get('recovery_groups'): st.caption(f"Recovery groups: {n['recovery_groups']} (incomplete model response).")
+        if n.get('provider_request_groups'): st.caption(f"Planned direct provider-sized request groups: {n['provider_request_groups']} (token-budget safeguard, not parallel Send batches).")
+        if 'analysis_request_count' in n: st.caption(f"Analysis API calls: {n['analysis_request_count']} (includes recovery, excludes planning).")
+        if n.get('recovery_groups'): st.caption(f"Normal passes with recovery: {n['recovery_groups']}. Missing records retried once per group.")
+        if 'analysis_worker_seconds' in n:
+            st.caption(f"Analysis worker time: {n['analysis_worker_seconds']:.1f}s (sum, not wall-clock time). API query time: {sum(q.get('elapsed_seconds',0) for q in n['searches']):.1f}s.")
         if n.get('unassessed_count'): st.warning(f"{n['unassessed_count']} job ads could not be assessed and are excluded from findings.")
-        st.caption('Up to 200 collected postings: normal analysis. Above 200: parallel batch processing. Extra searches are limited to two.')
+        st.caption('Up to 200: normal graph analysis, with smaller API requests only when the token budget requires them. Above 200: parallel Send processing. Extra searches are limited to two.')
         with st.expander('Search plan and clarification history'):
             plan=n.get('final_plan',{}); st.write('Titles: '+', '.join(plan.get('titles',[])))
             st.write(f"Location: {req['location']} · Search window: {plan.get('days','?')} days · Target: {n['target']}")
