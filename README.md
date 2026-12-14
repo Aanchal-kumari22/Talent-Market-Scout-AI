@@ -201,6 +201,23 @@ python -m streamlit run app.py
 
 Open http://localhost:8501 in your browser.
 
+## 🚀 Live Demo
+
+Experience Talent Market Scout AI through the deployed
+interactive Streamlit application.
+
+**[Launch Talent Market Scout AI](https://talent-market-scout-ai.onrender.com)**
+
+The application is hosted on Render and provides
+evidence-backed talent market intelligence using real job data.
+
+A demo access code is provided separately to protect API quotas.
+## Demo access code: 2210
+
+**Note:** The free hosting instance may take longer to
+load after a period of inactivity.
+
+
 ## Example Hiring Requests
 
 **Clear request:**
