@@ -1,6 +1,6 @@
 langgraph>=1.0.10,<2
 langchain-core>=0.3,<2
-langchain-groq>=0.3,<2
+langchain-groq>=0.3.8,<2
 pydantic>=2.7,<3
 python-dotenv>=1.0,<2
 requests>=2.32,<3

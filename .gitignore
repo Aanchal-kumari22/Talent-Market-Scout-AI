@@ -1,14 +1,44 @@
+# API credentials and secrets
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
+*.key
+*.pem
+
+# Virtual environments
 .venv/
+venv/
+env/
+
+# Python cache
 __pycache__/
 *.py[cod]
+
+# Testing files
 .pytest_cache/
-.streamlit/secrets.toml
-private_runs/
-*.pdf
+.coverage
+htmlcov/
+
+# Local databases and memory
 .scout_data/
+*.db
 *.sqlite
-*.sqlite-wal
-*.sqlite-shm
+*.sqlite3
+
+# Private research data
+private_runs/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Compressed project copies
+*.zip
+
+# Confidential assessment documents
+*Assessment*.pdf
