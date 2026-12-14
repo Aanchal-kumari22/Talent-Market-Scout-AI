@@ -56,6 +56,77 @@ The application combines LangGraph-based workflow orchestration, LangChain tool 
 9. Calculate evidence-backed market statistics.
 10. Generate the structured market brief.
 
+## Agent Architecture
+
+```mermaid
+flowchart TD
+    A([Start]) --> B[Streamlit User Interface]
+    B --> C[Hiring Request Intake]
+    C --> D{Request Clear?}
+
+    D -->|No| E[Human-in-the-Loop Clarification]
+    E -->|Resume with Answers| C
+
+    D -->|Yes| F[Generate Search Plan]
+    F --> G{Plan Approval Enabled?}
+    G -->|Yes| H[User Approves or Edits Plan]
+    G -->|No| I[Fetch Real Job Postings]
+    H -->|Approved| I
+
+    J[Adzuna API] --> I
+    I --> K[Remove Duplicate Postings]
+    K --> L{Analysis Required?}
+
+    L -->|Up to 200 Ads| M[Normal LLM Analysis]
+    L -->|More than 200 Ads| N[Parallel Analysis using Send API]
+    L -->|No New Ads| P[Merge and Validate Results]
+
+    M --> O[Groq Structured Analysis and Error Recovery]
+    N --> O
+    O --> P
+
+    P --> Q{Broaden Search Needed?}
+    Q -->|Yes - Maximum 2 Retries| R[Expand Search Window]
+    R --> I
+
+    Q -->|Target Met or Retry Limit or Provider Blocked| S[Calculate Market Insights]
+
+    S --> T[Demand and Hiring Employers]
+    S --> U[Salary and Compensation]
+    S --> V[Skills and Competencies]
+
+    T --> W[Generate Pydantic Market Brief]
+    U --> W
+    V --> W
+
+    W --> X[Confidence Ratings and Hiring Outlook]
+    X --> Y[Interactive Streamlit Dashboard]
+    Y --> Z([JSON and Markdown Reports])
+
+    AA[(MemorySaver Checkpointer)] -.-> C
+    AA -.-> E
+    AA -.-> H
+
+    AB[(LangGraph Store)] -.-> C
+
+    classDef startEnd fill:#0F766E,stroke:#115E59,color:#FFFFFF
+    classDef process fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+    classDef decision fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef human fill:#F3E8FF,stroke:#9333EA,color:#581C87
+    classDef storage fill:#F1F5F9,stroke:#64748B,color:#334155
+    classDef output fill:#DCFCE7,stroke:#16A34A,color:#14532D
+
+    class A,Z startEnd
+    class B,C,F,I,K,M,N,O,P,R,S process
+    class D,G,L,Q decision
+    class E,H human
+    class J,AA,AB storage
+    class T,U,V,W,X,Y output
+```
+
+The agent uses LangGraph to orchestrate conditional workflows, human-in-the-loop clarification, real job data collection, structured LLM analysis and bounded search retries. MemorySaver supports workflow resumption, while LangGraph Store retains user preferences. Validated market insights are presented through an interactive Streamlit dashboard and exported as JSON and Markdown reports.
+
+
 ## Technology Stack
 
 | Technology | Purpose |
